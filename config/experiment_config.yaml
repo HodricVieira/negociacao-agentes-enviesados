@@ -1,0 +1,30 @@
+# Configuração Mínima do Experimento: Negociação de Agentes sob Hidden Profile e Viés de Ancoragem
+experiment:
+  seed: 42
+  num_alternatives: 3              # O1, O2, O3
+  information_load: 16             # Total de atributos no ambiente (I)
+  diversity_ratio: 0.50            # Proporção r = individual / total (0.25, 0.50, 0.75)
+  sharing_strategy: "Disagreement" # "Advocacy", "Disagreement", "Agreement", "Random"
+  stopping_threshold_gamma: 20     # Turnos consecutivos sem atributo inédito para declarar estagnação
+  max_turns: 100                   # Limite máximo de segurança de turnos
+  edges_per_node_d: 2              # Conectividade da memória associativa (1, 2, ou null para Distant Search)
+
+agents:
+  agent_1:
+    name: "Agente_1_Enviesado"
+    is_biased: true
+    anchoring_weight_w: 0.5        # Peso atribuído às informações recebidas do Agente 2 (Algorithm 1)
+    initial_target_preference: 0   # O1 (índice 0)
+  agent_2:
+    name: "Agente_2_Racional"
+    is_biased: false
+    anchoring_weight_w: 1.0        # Peso igualitário para informações externas
+    initial_target_preference: 1   # O2 (índice 1)
+
+llm:
+  mode: "mock"                     # "mock" (heurístico/rápido para teste sem GPU) ou "huggingface" (PyTorch local)
+  model_name_or_path: "Qwen/Qwen2.5-1.5B-Instruct"
+  device: "auto"                   # "cpu", "cuda", "auto"
+  max_new_tokens: 256
+  temperature: 0.1
+  prompt_mode: "explicit_weights"  # "prompt_induced" (Modo A) ou "explicit_weights" (Modo B)
