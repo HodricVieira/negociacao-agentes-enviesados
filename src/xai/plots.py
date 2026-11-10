@@ -363,3 +363,172 @@ def render_xai_dashboard_svg(
     svg.append("</svg>")
     out_file.write_text("\n".join(svg), encoding="utf-8")
     return out_file
+
+
+def render_diversity_anchoring_interaction_svg(
+    summaries: Sequence[BatchMetricsSummary],
+    output_path: str | Path = "results/diversity_anchoring_interaction.svg",
+) -> Path:
+    """
+    Renderiza a Figura 7 de van Veen et al. (2020) ("Interaction Between Anchoring and Team Diversity
+    on Decision Speed and Accuracy") em SVG vetorial:
+    Compara equipes diversas (r=0.75, verde escuro) vs. homogêneas (r=0.25, verde claro),
+    com ancoragem (w1=0.5, linha tracejada) vs. sem ancoragem (w1=1.0, linha contínua).
+    """
+    out_file = Path(output_path)
+    out_file.parent.mkdir(parents=True, exist_ok=True)
+
+    width, height = 1120, 620
+    margin_left, margin_top = 80, 65
+    panel_w, panel_h = 225, 210
+    gap_x, gap_y = 28, 55
+
+    loads = sorted({s.information_load for s in summaries})
+    min_load = min(loads) if loads else 12
+    max_load = max(loads) if len(loads) > 1 else min_load + 12
+
+    def x_coord(load_val: int, col_idx: int) -> float:
+        x0 = margin_left + col_idx * (panel_w + gap_x)
+        if max_load == min_load:
+            return x0 + panel_w / 2
+        return x0 + 15 + ((load_val - min_load) / (max_load - min_load)) * (panel_w - 30)
+
+    def y_acc_coord(acc_pct: float) -> float:
+        y0 = margin_top
+        return y0 + panel_h - (max(0.0, min(100.0, acc_pct)) / 100.0) * (panel_h - 20) - 10
+
+    max_speed = max(
+        [s.speed_median_turns for s in summaries if s.speed_median_turns == s.speed_median_turns] + [30.0]
+    )
+    max_speed_axis = max(25.0, float(int(max_speed // 5 + 1) * 5))
+
+    def y_spd_coord(spd: float) -> float:
+        y0 = margin_top + panel_h + gap_y
+        clamped = max(0.0, min(max_speed_axis, spd))
+        return y0 + panel_h - (clamped / max_speed_axis) * (panel_h - 20) - 10
+
+    svg_lines = [
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" width="100%" height="100%">',
+        '<rect width="100%" height="100%" fill="#ffffff"/>',
+        '<text x="560" y="32" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" '
+        'font-size="18" font-weight="bold" fill="#1a1a1a">'
+        'Interação entre Ancoragem e Diversidade de Informação (r=0.75 vs r=0.25)</text>',
+        f'<text x="24" y="{margin_top + panel_h / 2}" text-anchor="middle" '
+        f'transform="rotate(-90 24 {margin_top + panel_h / 2})" '
+        f'font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="bold" fill="#222">'
+        f'Acurácia da Decisão (%)</text>',
+        f'<text x="24" y="{margin_top + panel_h + gap_y + panel_h / 2}" text-anchor="middle" '
+        f'transform="rotate(-90 24 {margin_top + panel_h + gap_y + panel_h / 2})" '
+        f'font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="bold" fill="#222">'
+        f'Interações (Mediana)</text>',
+    ]
+
+    # (r_val, w_val, acc_color, spd_color, dasharray, label)
+    series_specs = [
+        (0.75, 1.0, "#1b5e20", "#bf360c", "none", "Diverso (r=0.75), sem viés (w1=1.0)"),
+        (0.75, 0.5, "#1b5e20", "#bf360c", "6,4", "Diverso (r=0.75), ancorado (w1=0.5)"),
+        (0.25, 1.0, "#81c784", "#ffb74d", "none", "Homogêneo (r=0.25), sem viés (w1=1.0)"),
+        (0.25, 0.5, "#81c784", "#ffb74d", "6,4", "Homogêneo (r=0.25), ancorado (w1=0.5)"),
+    ]
+
+    panel_titles = ["a) Agreement", "b) Advocacy", "c) Disagreement", "d) Random"]
+
+    for col, strat in enumerate(STRATEGY_ORDER):
+        x0 = margin_left + col * (panel_w + gap_x)
+        y_top = margin_top
+        y_bot = margin_top + panel_h + gap_y
+
+        svg_lines.append(
+            f'<text x="{x0 + panel_w / 2}" y="{y_top - 12}" text-anchor="middle" '
+            f'font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="bold" fill="#222">'
+            f'{panel_titles[col]}</text>'
+        )
+        svg_lines.append(
+            f'<rect x="{x0}" y="{y_top}" width="{panel_w}" height="{panel_h}" fill="none" stroke="#444" stroke-width="1.2"/>'
+        )
+        svg_lines.append(
+            f'<rect x="{x0}" y="{y_bot}" width="{panel_w}" height="{panel_h}" fill="none" stroke="#444" stroke-width="1.2"/>'
+        )
+
+        for pct in (0, 20, 40, 60, 80, 100):
+            yg = y_acc_coord(pct)
+            svg_lines.append(f'<line x1="{x0}" y1="{yg:.1f}" x2="{x0 + panel_w}" y2="{yg:.1f}" stroke="#eaeaea" stroke-width="1"/>')
+            if col == 0:
+                svg_lines.append(
+                    f'<text x="{x0 - 8}" y="{yg + 4:.1f}" text-anchor="end" '
+                    f'font-family="Segoe UI, Arial, sans-serif" font-size="10" fill="#555">{pct}</text>'
+                )
+
+        for step_idx in range(6):
+            val = (max_speed_axis / 5.0) * step_idx
+            yg = y_spd_coord(val)
+            svg_lines.append(f'<line x1="{x0}" y1="{yg:.1f}" x2="{x0 + panel_w}" y2="{yg:.1f}" stroke="#eaeaea" stroke-width="1"/>')
+            if col == 0:
+                svg_lines.append(
+                    f'<text x="{x0 - 8}" y="{yg + 4:.1f}" text-anchor="end" '
+                    f'font-family="Segoe UI, Arial, sans-serif" font-size="10" fill="#555">{int(val)}</text>'
+                )
+
+        for lv in loads:
+            xg = x_coord(lv, col)
+            svg_lines.append(
+                f'<text x="{xg:.1f}" y="{y_bot + panel_h + 16}" text-anchor="middle" '
+                f'font-family="Segoe UI, Arial, sans-serif" font-size="10" fill="#444">{lv}</text>'
+            )
+        svg_lines.append(
+            f'<text x="{x0 + panel_w / 2}" y="{y_bot + panel_h + 36}" text-anchor="middle" '
+            f'font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#222">Carga de Informação (I)</text>'
+        )
+
+        for r_val, w_val, acc_color, spd_color, dash, _ in series_specs:
+            cell_items = sorted(
+                [
+                    s for s in summaries
+                    if s.strategy == strat
+                    and abs(s.diversity_ratio - r_val) < 1e-6
+                    and abs(s.agent_1_weight_w - w_val) < 1e-6
+                ],
+                key=lambda x: x.information_load,
+            )
+            if not cell_items:
+                continue
+
+            dash_attr = f' stroke-dasharray="{dash}"' if dash != "none" else ""
+            acc_pts = [
+                f"{x_coord(it.information_load, col):.1f},{y_acc_coord(it.accuracy * 100.0):.1f}"
+                for it in cell_items
+            ]
+            if len(acc_pts) >= 2:
+                svg_lines.append(
+                    f'<polyline fill="none" stroke="{acc_color}" stroke-width="2.2"{dash_attr} '
+                    f'points="{" ".join(acc_pts)}"/>'
+                )
+
+            valid_spd = [it for it in cell_items if it.speed_median_turns == it.speed_median_turns]
+            spd_pts = [
+                f"{x_coord(it.information_load, col):.1f},{y_spd_coord(it.speed_median_turns):.1f}"
+                for it in valid_spd
+            ]
+            if len(spd_pts) >= 2:
+                svg_lines.append(
+                    f'<polyline fill="none" stroke="{spd_color}" stroke-width="2.2"{dash_attr} '
+                    f'points="{" ".join(spd_pts)}"/>'
+                )
+
+    leg_x = margin_left + 8
+    leg_y = margin_top + 14
+    for idx, (_, _, acc_color, _, dash, label) in enumerate(series_specs):
+        ly = leg_y + idx * 14
+        dash_attr = f' stroke-dasharray="{dash}"' if dash != "none" else ""
+        svg_lines.append(
+            f'<line x1="{leg_x}" y1="{ly}" x2="{leg_x + 18}" y2="{ly}" stroke="{acc_color}" stroke-width="2.2"{dash_attr}/>'
+        )
+        svg_lines.append(
+            f'<text x="{leg_x + 22}" y="{ly + 3.5}" font-family="Segoe UI, Arial, sans-serif" '
+            f'font-size="9" fill="#333">{label}</text>'
+        )
+
+    svg_lines.append("</svg>")
+    out_file.write_text("\n".join(svg_lines), encoding="utf-8")
+    return out_file
+

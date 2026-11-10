@@ -1,0 +1,134 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 620" width="100%" height="100%">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="560" y="32" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="bold" fill="#1a1a1a">Interação entre Ancoragem e Diversidade de Informação (r=0.75 vs r=0.25)</text>
+<text x="24" y="170.0" text-anchor="middle" transform="rotate(-90 24 170.0)" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="bold" fill="#222">Acurácia da Decisão (%)</text>
+<text x="24" y="435.0" text-anchor="middle" transform="rotate(-90 24 435.0)" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="bold" fill="#222">Interações (Mediana)</text>
+<text x="192.5" y="53" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="bold" fill="#222">a) Agreement</text>
+<rect x="80" y="65" width="225" height="210" fill="none" stroke="#444" stroke-width="1.2"/>
+<rect x="80" y="330" width="225" height="210" fill="none" stroke="#444" stroke-width="1.2"/>
+<line x1="80" y1="265.0" x2="305" y2="265.0" stroke="#eaeaea" stroke-width="1"/>
+<text x="72" y="269.0" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="10" fill="#555">0</text>
+<line x1="80" y1="227.0" x2="305" y2="227.0" stroke="#eaeaea" stroke-width="1"/>
+<text x="72" y="231.0" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="10" fill="#555">20</text>
+<line x1="80" y1="189.0" x2="305" y2="189.0" stroke="#eaeaea" stroke-width="1"/>
+<text x="72" y="193.0" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="10" fill="#555">40</text>
+<line x1="80" y1="151.0" x2="305" y2="151.0" stroke="#eaeaea" stroke-width="1"/>
+<text x="72" y="155.0" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="10" fill="#555">60</text>
+<line x1="80" y1="113.0" x2="305" y2="113.0" stroke="#eaeaea" stroke-width="1"/>
+<text x="72" y="117.0" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="10" fill="#555">80</text>
+<line x1="80" y1="75.0" x2="305" y2="75.0" stroke="#eaeaea" stroke-width="1"/>
+<text x="72" y="79.0" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="10" fill="#555">100</text>
+<line x1="80" y1="530.0" x2="305" y2="530.0" stroke="#eaeaea" stroke-width="1"/>
+<text x="72" y="534.0" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="10" fill="#555">0</text>
+<line x1="80" y1="492.0" x2="305" y2="492.0" stroke="#eaeaea" stroke-width="1"/>
+<text x="72" y="496.0" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="10" fill="#555">15</text>
+<line x1="80" y1="454.0" x2="305" y2="454.0" stroke="#eaeaea" stroke-width="1"/>
+<text x="72" y="458.0" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="10" fill="#555">30</text>
+<line x1="80" y1="416.0" x2="305" y2="416.0" stroke="#eaeaea" stroke-width="1"/>
+<text x="72" y="420.0" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="10" fill="#555">45</text>
+<line x1="80" y1="378.0" x2="305" y2="378.0" stroke="#eaeaea" stroke-width="1"/>
+<text x="72" y="382.0" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="10" fill="#555">60</text>
+<line x1="80" y1="340.0" x2="305" y2="340.0" stroke="#eaeaea" stroke-width="1"/>
+<text x="72" y="344.0" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="10" fill="#555">75</text>
+<text x="95.0" y="556" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10" fill="#444">12</text>
+<text x="134.0" y="556" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10" fill="#444">24</text>
+<text x="212.0" y="556" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10" fill="#444">48</text>
+<text x="290.0" y="556" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10" fill="#444">72</text>
+<text x="192.5" y="576" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#222">Carga de Informação (I)</text>
+<polyline fill="none" stroke="#1b5e20" stroke-width="2.2" points="95.0,265.0 134.0,265.0 212.0,265.0 290.0,265.0"/>
+<polyline fill="none" stroke="#1b5e20" stroke-width="2.2" stroke-dasharray="6,4" points="95.0,265.0 134.0,265.0 212.0,265.0 290.0,265.0"/>
+<polyline fill="none" stroke="#81c784" stroke-width="2.2" points="95.0,265.0 134.0,265.0 212.0,265.0 290.0,265.0"/>
+<polyline fill="none" stroke="#81c784" stroke-width="2.2" stroke-dasharray="6,4" points="95.0,265.0 134.0,265.0 212.0,265.0 290.0,265.0"/>
+<text x="445.5" y="53" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="bold" fill="#222">b) Advocacy</text>
+<rect x="333" y="65" width="225" height="210" fill="none" stroke="#444" stroke-width="1.2"/>
+<rect x="333" y="330" width="225" height="210" fill="none" stroke="#444" stroke-width="1.2"/>
+<line x1="333" y1="265.0" x2="558" y2="265.0" stroke="#eaeaea" stroke-width="1"/>
+<line x1="333" y1="227.0" x2="558" y2="227.0" stroke="#eaeaea" stroke-width="1"/>
+<line x1="333" y1="189.0" x2="558" y2="189.0" stroke="#eaeaea" stroke-width="1"/>
+<line x1="333" y1="151.0" x2="558" y2="151.0" stroke="#eaeaea" stroke-width="1"/>
+<line x1="333" y1="113.0" x2="558" y2="113.0" stroke="#eaeaea" stroke-width="1"/>
+<line x1="333" y1="75.0" x2="558" y2="75.0" stroke="#eaeaea" stroke-width="1"/>
+<line x1="333" y1="530.0" x2="558" y2="530.0" stroke="#eaeaea" stroke-width="1"/>
+<line x1="333" y1="492.0" x2="558" y2="492.0" stroke="#eaeaea" stroke-width="1"/>
+<line x1="333" y1="454.0" x2="558" y2="454.0" stroke="#eaeaea" stroke-width="1"/>
+<line x1="333" y1="416.0" x2="558" y2="416.0" stroke="#eaeaea" stroke-width="1"/>
+<line x1="333" y1="378.0" x2="558" y2="378.0" stroke="#eaeaea" stroke-width="1"/>
+<line x1="333" y1="340.0" x2="558" y2="340.0" stroke="#eaeaea" stroke-width="1"/>
+<text x="348.0" y="556" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10" fill="#444">12</text>
+<text x="387.0" y="556" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10" fill="#444">24</text>
+<text x="465.0" y="556" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10" fill="#444">48</text>
+<text x="543.0" y="556" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10" fill="#444">72</text>
+<text x="445.5" y="576" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#222">Carga de Informação (I)</text>
+<polyline fill="none" stroke="#1b5e20" stroke-width="2.2" points="348.0,196.6 387.0,234.6 465.0,249.8 543.0,257.4"/>
+<polyline fill="none" stroke="#bf360c" stroke-width="2.2" points="348.0,519.9 387.0,498.3 465.0,504.7 543.0,509.7"/>
+<polyline fill="none" stroke="#1b5e20" stroke-width="2.2" stroke-dasharray="6,4" points="348.0,211.8 387.0,249.8 465.0,265.0 543.0,257.4"/>
+<polyline fill="none" stroke="#bf360c" stroke-width="2.2" stroke-dasharray="6,4" points="348.0,519.9 387.0,504.7 543.0,509.7"/>
+<polyline fill="none" stroke="#81c784" stroke-width="2.2" points="348.0,234.6 387.0,234.6 465.0,249.8 543.0,265.0"/>
+<polyline fill="none" stroke="#ffb74d" stroke-width="2.2" points="348.0,508.5 387.0,514.8 465.0,522.4"/>
+<polyline fill="none" stroke="#81c784" stroke-width="2.2" stroke-dasharray="6,4" points="348.0,242.2 387.0,265.0 465.0,249.8 543.0,257.4"/>
+<polyline fill="none" stroke="#ffb74d" stroke-width="2.2" stroke-dasharray="6,4" points="348.0,504.7 465.0,522.4 543.0,481.9"/>
+<text x="698.5" y="53" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="bold" fill="#222">c) Disagreement</text>
+<rect x="586" y="65" width="225" height="210" fill="none" stroke="#444" stroke-width="1.2"/>
+<rect x="586" y="330" width="225" height="210" fill="none" stroke="#444" stroke-width="1.2"/>
+<line x1="586" y1="265.0" x2="811" y2="265.0" stroke="#eaeaea" stroke-width="1"/>
+<line x1="586" y1="227.0" x2="811" y2="227.0" stroke="#eaeaea" stroke-width="1"/>
+<line x1="586" y1="189.0" x2="811" y2="189.0" stroke="#eaeaea" stroke-width="1"/>
+<line x1="586" y1="151.0" x2="811" y2="151.0" stroke="#eaeaea" stroke-width="1"/>
+<line x1="586" y1="113.0" x2="811" y2="113.0" stroke="#eaeaea" stroke-width="1"/>
+<line x1="586" y1="75.0" x2="811" y2="75.0" stroke="#eaeaea" stroke-width="1"/>
+<line x1="586" y1="530.0" x2="811" y2="530.0" stroke="#eaeaea" stroke-width="1"/>
+<line x1="586" y1="492.0" x2="811" y2="492.0" stroke="#eaeaea" stroke-width="1"/>
+<line x1="586" y1="454.0" x2="811" y2="454.0" stroke="#eaeaea" stroke-width="1"/>
+<line x1="586" y1="416.0" x2="811" y2="416.0" stroke="#eaeaea" stroke-width="1"/>
+<line x1="586" y1="378.0" x2="811" y2="378.0" stroke="#eaeaea" stroke-width="1"/>
+<line x1="586" y1="340.0" x2="811" y2="340.0" stroke="#eaeaea" stroke-width="1"/>
+<text x="601.0" y="556" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10" fill="#444">12</text>
+<text x="640.0" y="556" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10" fill="#444">24</text>
+<text x="718.0" y="556" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10" fill="#444">48</text>
+<text x="796.0" y="556" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10" fill="#444">72</text>
+<text x="698.5" y="576" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#222">Carga de Informação (I)</text>
+<polyline fill="none" stroke="#1b5e20" stroke-width="2.2" points="601.0,166.2 640.0,227.0 718.0,242.2 796.0,234.6"/>
+<polyline fill="none" stroke="#bf360c" stroke-width="2.2" points="601.0,507.2 640.0,509.7 718.0,497.1 796.0,509.7"/>
+<polyline fill="none" stroke="#1b5e20" stroke-width="2.2" stroke-dasharray="6,4" points="601.0,196.6 640.0,234.6 718.0,242.2 796.0,249.8"/>
+<polyline fill="none" stroke="#bf360c" stroke-width="2.2" stroke-dasharray="6,4" points="601.0,497.1 640.0,505.9 718.0,497.1 796.0,471.7"/>
+<polyline fill="none" stroke="#81c784" stroke-width="2.2" points="601.0,204.2 640.0,234.6 718.0,257.4 796.0,257.4"/>
+<polyline fill="none" stroke="#ffb74d" stroke-width="2.2" points="601.0,504.7 640.0,469.2 718.0,524.9 796.0,456.5"/>
+<polyline fill="none" stroke="#81c784" stroke-width="2.2" stroke-dasharray="6,4" points="601.0,234.6 640.0,249.8 718.0,257.4 796.0,265.0"/>
+<polyline fill="none" stroke="#ffb74d" stroke-width="2.2" stroke-dasharray="6,4" points="601.0,511.0 640.0,460.3 718.0,524.9"/>
+<text x="951.5" y="53" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="bold" fill="#222">d) Random</text>
+<rect x="839" y="65" width="225" height="210" fill="none" stroke="#444" stroke-width="1.2"/>
+<rect x="839" y="330" width="225" height="210" fill="none" stroke="#444" stroke-width="1.2"/>
+<line x1="839" y1="265.0" x2="1064" y2="265.0" stroke="#eaeaea" stroke-width="1"/>
+<line x1="839" y1="227.0" x2="1064" y2="227.0" stroke="#eaeaea" stroke-width="1"/>
+<line x1="839" y1="189.0" x2="1064" y2="189.0" stroke="#eaeaea" stroke-width="1"/>
+<line x1="839" y1="151.0" x2="1064" y2="151.0" stroke="#eaeaea" stroke-width="1"/>
+<line x1="839" y1="113.0" x2="1064" y2="113.0" stroke="#eaeaea" stroke-width="1"/>
+<line x1="839" y1="75.0" x2="1064" y2="75.0" stroke="#eaeaea" stroke-width="1"/>
+<line x1="839" y1="530.0" x2="1064" y2="530.0" stroke="#eaeaea" stroke-width="1"/>
+<line x1="839" y1="492.0" x2="1064" y2="492.0" stroke="#eaeaea" stroke-width="1"/>
+<line x1="839" y1="454.0" x2="1064" y2="454.0" stroke="#eaeaea" stroke-width="1"/>
+<line x1="839" y1="416.0" x2="1064" y2="416.0" stroke="#eaeaea" stroke-width="1"/>
+<line x1="839" y1="378.0" x2="1064" y2="378.0" stroke="#eaeaea" stroke-width="1"/>
+<line x1="839" y1="340.0" x2="1064" y2="340.0" stroke="#eaeaea" stroke-width="1"/>
+<text x="854.0" y="556" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10" fill="#444">12</text>
+<text x="893.0" y="556" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10" fill="#444">24</text>
+<text x="971.0" y="556" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10" fill="#444">48</text>
+<text x="1049.0" y="556" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10" fill="#444">72</text>
+<text x="951.5" y="576" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#222">Carga de Informação (I)</text>
+<polyline fill="none" stroke="#1b5e20" stroke-width="2.2" points="854.0,82.6 893.0,113.0 971.0,128.2 1049.0,166.2"/>
+<polyline fill="none" stroke="#bf360c" stroke-width="2.2" points="854.0,484.4 893.0,433.7 971.0,433.7 1049.0,400.8"/>
+<polyline fill="none" stroke="#1b5e20" stroke-width="2.2" stroke-dasharray="6,4" points="854.0,158.6 893.0,181.4 971.0,173.8 1049.0,204.2"/>
+<polyline fill="none" stroke="#bf360c" stroke-width="2.2" stroke-dasharray="6,4" points="854.0,485.7 893.0,474.3 971.0,361.5 1049.0,402.1"/>
+<polyline fill="none" stroke="#81c784" stroke-width="2.2" points="854.0,97.8 893.0,196.6 971.0,227.0 1049.0,257.4"/>
+<polyline fill="none" stroke="#ffb74d" stroke-width="2.2" points="854.0,479.3 893.0,451.5 971.0,418.5 1049.0,454.0"/>
+<polyline fill="none" stroke="#81c784" stroke-width="2.2" stroke-dasharray="6,4" points="854.0,196.6 893.0,234.6 971.0,249.8 1049.0,265.0"/>
+<polyline fill="none" stroke="#ffb74d" stroke-width="2.2" stroke-dasharray="6,4" points="854.0,489.5 893.0,428.7 971.0,445.1"/>
+<line x1="88" y1="79" x2="106" y2="79" stroke="#1b5e20" stroke-width="2.2"/>
+<text x="110" y="82.5" font-family="Segoe UI, Arial, sans-serif" font-size="9" fill="#333">Diverso (r=0.75), sem viés (w1=1.0)</text>
+<line x1="88" y1="93" x2="106" y2="93" stroke="#1b5e20" stroke-width="2.2" stroke-dasharray="6,4"/>
+<text x="110" y="96.5" font-family="Segoe UI, Arial, sans-serif" font-size="9" fill="#333">Diverso (r=0.75), ancorado (w1=0.5)</text>
+<line x1="88" y1="107" x2="106" y2="107" stroke="#81c784" stroke-width="2.2"/>
+<text x="110" y="110.5" font-family="Segoe UI, Arial, sans-serif" font-size="9" fill="#333">Homogêneo (r=0.25), sem viés (w1=1.0)</text>
+<line x1="88" y1="121" x2="106" y2="121" stroke="#81c784" stroke-width="2.2" stroke-dasharray="6,4"/>
+<text x="110" y="124.5" font-family="Segoe UI, Arial, sans-serif" font-size="9" fill="#333">Homogêneo (r=0.25), ancorado (w1=0.5)</text>
+</svg>

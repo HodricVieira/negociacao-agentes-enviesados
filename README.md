@@ -108,23 +108,64 @@ negociacao agentes enviesados/
 │       ├── ancova_stats.py            # Modelo estatístico ANCOVA (Equação 5 e Tabela III do artigo)
 │       ├── explainer.py               # Estruturas base de auditoria de turno e SHAP
 │       └── plots.py                   # Renderizador de gráficos vetoriais SVG e exportação CSV/JSON
+├── experimento_negociacao_xai.ipynb   # Notebook principal (execução e visualização interativa completa)
 ├── notebooks/
-│   └── demo_walkthrough.ipynb         # Notebook interativo com walkthrough completo
+│   └── demo_walkthrough.ipynb         # Cópia sincronizada do notebook principal
+├── src/
+│   ├── environment/
+│   │   ├── hidden_profile.py          # Gerador de matrizes normalizadas, ruído subjetivo e filtro Hidden Profile
+│   │   └── memory_graph.py            # Grafo associativo (rewiring 20% + busca hill-climbing)
+│   ├── agents/
+│   │   ├── abm_core.py                # Algorithm 1 (Bayesian update com peso w) e 4 estratégias S
+│   │   ├── prompts.py                 # Construtor de prompts stateless com separação Self vs. Other
+│   │   └── llm_engine.py              # Motor de inferência (modo 'mock' rápido e modo 'huggingface' PyTorch)
+│   ├── simulation/
+│   │   └── negotiation_runner.py      # Loop turn-based, check_consensus, batch runner e varredura fatorial
+│   └── xai/
+│       ├── notebook_views.py          # Renderizadores visuais ricos (HTML/SVG) para células do Jupyter Notebook
+│       ├── attention_tracker.py       # Extração de Attention Rollout e cálculo do índice EAR
+│       ├── shap_explainer.py          # SHAP Aditivo e Monte Carlo Shapley por coalizões de atributos
+│       ├── cot_auditor.py             # Auditoria do log de Chain-of-Thought e janelas de bloqueio
+│       ├── ancova_stats.py            # Modelo estatístico ANCOVA (Equação 5 e Tabela III do artigo)
+│       ├── explainer.py               # Estruturas base de auditoria de turno e SHAP
+│       └── plots.py                   # Renderizador de gráficos vetoriais SVG e exportação CSV/JSON
 ├── results/                           # Gráficos (.svg) e tabelas (.csv / .json) gerados pela execução
 ├── tests/
 │   └── test_hidden_profile.py         # Suíte de testes unitários automatizados
-├── main.py                            # CLI principal para rodar a demonstração e o estudo fatorial
+├── build_notebook.py                  # Script que reconstrói e pré-executa o notebook com todas as saídas visuais
+├── main.py                            # CLI opcional em modo terminal
 ├── requirements.txt                   # Dependências opcionais (PyTorch, Transformers, Jupyter, etc.)
 └── README.md                          # Documentação do projeto
 ```
 
 ---
 
-## 4. Como Executar
+## 4. Como Executar e Visualizar no Jupyter Notebook
 
-O núcleo do projeto (gerador de *Hidden Profile*, grafos de memória, motor ABM/Mock, cálculos de SHAP, *Attention Rollout*, ANCOVA e geração de gráficos `.svg`) foi construído **sem dependências obrigatórias de terceiros**, rodando diretamente em **Python 3.10+** padrão. Para usar LLMs locais via PyTorch/HuggingFace, basta instalar os pacotes listados em `requirements.txt`.
+Toda a execução e visualização do experimento é centrada no notebook interativo **`experimento_negociacao_xai.ipynb`** (disponível na raiz do projeto e também em `notebooks/demo_walkthrough.ipynb`).
 
-### 4.1. Instalação Opcional de Dependências (para modo HuggingFace / Notebooks)
+O notebook **já vem pré-executado com todos os gráficos vetoriais e tabelas HTML renderizados nas células**, permitindo visualização imediata ao abri-lo no VS Code, Antigravity IDE ou JupyterLab:
+
+1. **Matriz de Decisão (*Hidden Profile*):** Tabela visual com barras de suporte para `O1`, `O2` e `O3`, destacando atributos comuns vs. exclusivos e os ótimos locais divergentes.
+2. **Grafos de Memória Associativa (Figura 3):** Diagrama SVG da topologia em anel interno (atributos comuns com *rewiring* de 20%) e anel externo (atributos individuais exclusivos) para os 2 agentes.
+3. **Linha do Tempo da Negociação e Auditoria de *Chain-of-Thought*:** Tabela interativa turno a turno destacando em vermelho exatamente quando o viés de ancoragem ($w_1=0.5$) bloqueou a decisão ótima `O3`, seguida do experimento contrafactual sem viés ($w_1=1.0$).
+4. **Painel Explainable AI (XAI):** Gráficos lado a lado de importância média **SHAP** por origem do atributo e **External Attention Ratio (`EAR`)**.
+5. **Estudo Fatorial Completo, ANCOVA (Tabela III) e Curvas *Speed–Accuracy* (Figuras 5 e 7):** Decomposição de variância e curvas escalando com a Carga de Informação ($I \in \{12, 24, 48, 72\}$).
+
+### 4.1. Abrindo ou Re-executando o Notebook
+
+* **No VS Code / Antigravity IDE:** Basta abrir o arquivo `experimento_negociacao_xai.ipynb` para visualizar imediatamente todas as saídas gráficas ou clicar em **Run All** para re-executar as células alterando os hiperparâmetros da Célula 1 (`INFORMATION_LOAD`, `DIVERSITY_RATIO`, `SHARING_STRATEGY`, `ANCHORING_WEIGHT_W1`, `LLM_MODE`).
+* **Para re-gerar e pré-executar o notebook via script (sem precisar abrir servidor Jupyter):**
+  ```powershell
+  python build_notebook.py
+  ```
+* **Via JupyterLab / Jupyter Notebook:**
+  ```powershell
+  python -m pip install notebook jupyterlab
+  python -m jupyter lab experimento_negociacao_xai.ipynb
+  ```
+
+### 4.2. Instalação Opcional de Dependências (para modo HuggingFace)
 
 ```powershell
 python -m pip install -r requirements.txt
