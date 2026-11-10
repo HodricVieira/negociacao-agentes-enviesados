@@ -23,6 +23,7 @@ import random
 from src.environment.hidden_profile import (
     ALTERNATIVE_NAMES,
     Attribute,
+    apply_subjective_noise,
     argmax_scores,
     sum_attribute_scores,
 )
@@ -79,12 +80,14 @@ class ABMAgentCore:
         anchoring_weight_w: float,
         initial_attributes: List[Attribute],
         memory_graph: AssociativeMemoryGraph,
+        noise_epsilon: float = 0.0,
         rng: Optional[random.Random] = None,
     ) -> None:
         self.agent_id = agent_id
         self.name = name
         self.is_biased = is_biased
         self.anchoring_weight_w = anchoring_weight_w
+        self.noise_epsilon = noise_epsilon
         self.memory_graph = memory_graph
         self.rng = rng or random.Random()
 
@@ -131,21 +134,23 @@ class ABMAgentCore:
     def receive_attribute(self, attr: Attribute, turn: int) -> bool:
         """
         Action `receive`: incorpora um atributo compartilhado pelo oponente.
+        Se `noise_epsilon > 0`, aplica ruído de percepção subjetiva (Tabela I do artigo).
         Retorna True se o atributo era inédito para este agente.
         """
         if attr.attr_id in self._known_ids:
             return False
 
-        self._known_ids.add(attr.attr_id)
+        perceived_attr = apply_subjective_noise(attr, self.noise_epsilon, self.rng)
+        self._known_ids.add(perceived_attr.attr_id)
         self.memory_items.append(
             MemoryItem(
-                attribute=attr,
+                attribute=perceived_attr,
                 weight=self.anchoring_weight_w,
                 source="received_other",
                 turn_acquired=turn,
             )
         )
-        self.memory_graph.add_received_attribute(attr)
+        self.memory_graph.add_received_attribute(perceived_attr)
         return True
 
     def select_attribute_to_share(

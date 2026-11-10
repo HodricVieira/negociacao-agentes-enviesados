@@ -117,6 +117,33 @@ def _sample_normalized_scores(rng: random.Random) -> Tuple[float, float, float]:
     return (raw[0] / total, raw[1] / total, raw[2] / total)
 
 
+def apply_subjective_noise(
+    attr: Attribute,
+    epsilon: float,
+    rng: random.Random,
+) -> Attribute:
+    """
+    Adiciona ruído de percepção subjetiva epsilon aos scores de um atributo recebido,
+    conforme a Tabela I de van Veen et al. (2020):
+        x'_ij = clip(x_ij + e_j, 0.001, 0.999), onde e_j ~ U(-epsilon, +epsilon)
+        e então renormaliza para que sum(a'_i) == 1.0.
+    """
+    if epsilon <= 0.0:
+        return attr
+    perturbed = [
+        max(1e-4, min(0.9999, s + rng.uniform(-epsilon, epsilon)))
+        for s in attr.scores
+    ]
+    total = sum(perturbed)
+    normed = (perturbed[0] / total, perturbed[1] / total, perturbed[2] / total)
+    return Attribute(
+        attr_id=attr.attr_id,
+        scores=normed,
+        category=attr.category,
+        owner=attr.owner,
+    )
+
+
 def generate_hidden_profile(
     information_load: int = 16,
     diversity_ratio: float = 0.50,

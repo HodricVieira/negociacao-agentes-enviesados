@@ -11,11 +11,11 @@ Implementa as três funções de nível de equipe descritas na Seção II-G de v
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Optional, Sequence, Tuple
 import random
 import statistics
 
-from src.agents.abm_core import ABMAgentCore
+from src.agents.abm_core import ABMAgentCore, VALID_STRATEGIES
 from src.agents.llm_engine import StatelessLLMEngine
 from src.agents.prompts import build_stateless_prompt
 from src.environment.hidden_profile import (
@@ -25,12 +25,15 @@ from src.environment.hidden_profile import (
     generate_hidden_profile,
 )
 from src.environment.memory_graph import build_team_memory_graphs
+from src.xai.attention_tracker import AttentionTrajectoryTracker, TurnAttentionSnapshot
+from src.xai.cot_auditor import CoTAuditSummary, audit_chain_of_thought_log
 from src.xai.explainer import (
     AttributeSHAPExplanation,
     TurnAuditRecord,
     compute_attribute_shap_values,
     detect_anchoring_prevalence_turns,
 )
+from src.xai.shap_explainer import CoalitionSHAPReport, compute_coalition_shap
 
 
 @dataclass
@@ -48,6 +51,10 @@ class NegotiationResult:
     agent_2_final_ear: float
     agent_1_shap: AttributeSHAPExplanation
     agent_2_shap: AttributeSHAPExplanation
+    agent_1_coalition_shap: CoalitionSHAPReport
+    agent_2_coalition_shap: CoalitionSHAPReport
+    cot_audit_summary: CoTAuditSummary
+    attention_snapshots: List[TurnAttentionSnapshot] = field(default_factory=list)
     audit_log: List[TurnAuditRecord] = field(default_factory=list)
 
 
@@ -57,6 +64,7 @@ def run_negotiation_episode(
     agent_1_weight_w: float = 0.5,
     agent_2_weight_w: float = 1.0,
     edges_per_node_d: Optional[int] = 2,
+    noise_epsilon: float = 0.0,
     stopping_threshold_gamma: int = 20,
     max_turns: int = 100,
     llm_engine: Optional[StatelessLLMEngine] = None,
@@ -88,6 +96,7 @@ def run_negotiation_episode(
         anchoring_weight_w=agent_1_weight_w,
         initial_attributes=instance.agent_1_initial,
         memory_graph=g1,
+        noise_epsilon=noise_epsilon,
         rng=random.Random(rng.randint(0, 10**9)),
     )
     agent_2 = ABMAgentCore(
@@ -97,6 +106,7 @@ def run_negotiation_episode(
         anchoring_weight_w=agent_2_weight_w,
         initial_attributes=instance.agent_2_initial,
         memory_graph=g2,
+        noise_epsilon=noise_epsilon,
         rng=random.Random(rng.randint(0, 10**9)),
     )
 
@@ -104,7 +114,6 @@ def run_negotiation_episode(
     last_shared_attr: Optional[Attribute] = None
     last_dialogue_msg: Optional[str] = None
 
-    # Votos iniciais (turno 0) antes do diálogo
     v1_idx, _ = agent_1.evaluate_abm_preference()
     v2_idx, _ = agent_2.evaluate_abm_preference()
     current_votes = {1: v1_idx, 2: v2_idx}
@@ -112,14 +121,15 @@ def run_negotiation_episode(
 
     consecutive_stagnant_turns = 0
     audit_log: List[TurnAuditRecord] = []
+    att_tracker = AttentionTrajectoryTracker()
     shared_individual_ids = set()
     total_individual_attrs = len(ind_1_attrs) + len(ind_2_attrs)
 
     termination_reason = "max_turns_reached"
     reached_optimal = False
+    speaker_id = 1
 
     for turn in range(1, max_turns + 1):
-        # Turn-taking alternado (com sorteio de quem começa no turno 1)
         if turn == 1:
             speaker_id = rng.choice([1, 2])
         else:
@@ -153,6 +163,15 @@ def run_negotiation_episode(
 
         current_votes[speaker_id] = llm_out.voto_idx
         current_ears[speaker_id] = llm_out.external_attention_ratio
+        att_tracker.record(
+            turn=turn,
+            agent=speaker,
+            self_mass=llm_out.self_attention_mass,
+            other_mass=llm_out.other_attention_mass,
+            ear=llm_out.external_attention_ratio,
+            per_attr_att=llm_out.per_attribute_attention,
+        )
+
         last_dialogue_msg = f"{speaker.name}: {llm_out.argumento_dialogo}"
         last_shared_attr = attr_to_share
 
@@ -164,9 +183,7 @@ def run_negotiation_episode(
         listener_pref_idx, _ = listener.evaluate_abm_preference()
         current_votes[listener_id] = listener_pref_idx
 
-        # Atualiza también o EAR do ouvinte se já recebeu evidências
         if listener.received_other_items:
-            # Razão efetiva de peso médio
             w_other = listener.anchoring_weight_w
             current_ears[listener_id] = w_other / (1.0 + w_other)
 
@@ -201,14 +218,12 @@ def run_negotiation_episode(
             )
         )
 
-        # 5. Critério de Parada (`check_consensus` - Seção II-G do artigo):
-        # Encerra imediatamente se ambos alcançaram consenso na alternativa ótima (O3)
+        # 5. Critério de Parada (`check_consensus` - Seção II-G do artigo)
         if current_votes[1] == instance.optimal_idx and current_votes[2] == instance.optimal_idx:
             reached_optimal = True
             termination_reason = "optimal_consensus"
             break
 
-        # Ou encerra se estagnou por `gamma` turnos consecutivos sem compartilhar atributo inédito
         if consecutive_stagnant_turns >= stopping_threshold_gamma:
             termination_reason = (
                 "suboptimal_consensus_stagnation"
@@ -240,6 +255,10 @@ def run_negotiation_episode(
         agent_2_final_ear=round(current_ears[2], 4),
         agent_1_shap=compute_attribute_shap_values(agent_1, target_idx=instance.optimal_idx),
         agent_2_shap=compute_attribute_shap_values(agent_2, target_idx=instance.optimal_idx),
+        agent_1_coalition_shap=compute_coalition_shap(agent_1, target_idx=instance.optimal_idx),
+        agent_2_coalition_shap=compute_coalition_shap(agent_2, target_idx=instance.optimal_idx),
+        cot_audit_summary=audit_chain_of_thought_log(audit_log),
+        attention_snapshots=att_tracker.snapshots,
         audit_log=audit_log,
     )
 
@@ -252,6 +271,8 @@ class BatchMetricsSummary:
     information_load: int
     diversity_ratio: float
     agent_1_weight_w: float
+    edges_per_node_d: Optional[int]
+    noise_epsilon: float
     num_episodes: int
     accuracy: float                  # Equação 3: proporção de decisões corretas
     speed_median_turns: float        # Equação 4: mediana de interações até o consenso ótimo
@@ -270,6 +291,7 @@ def run_batch_experiment(
     agent_1_weight_w: float = 0.5,
     agent_2_weight_w: float = 1.0,
     edges_per_node_d: Optional[int] = 2,
+    noise_epsilon: float = 0.0,
     stopping_threshold_gamma: int = 20,
     base_seed: int = 42,
 ) -> BatchMetricsSummary:
@@ -296,6 +318,7 @@ def run_batch_experiment(
             agent_1_weight_w=agent_1_weight_w,
             agent_2_weight_w=agent_2_weight_w,
             edges_per_node_d=edges_per_node_d,
+            noise_epsilon=noise_epsilon,
             stopping_threshold_gamma=stopping_threshold_gamma,
             llm_engine=engine,
             seed=ep_seed + 1,
@@ -319,6 +342,8 @@ def run_batch_experiment(
         information_load=information_load,
         diversity_ratio=diversity_ratio,
         agent_1_weight_w=agent_1_weight_w,
+        edges_per_node_d=edges_per_node_d,
+        noise_epsilon=noise_epsilon,
         num_episodes=num_episodes,
         accuracy=round(accuracy, 4),
         speed_median_turns=round(speed_median, 2),
@@ -328,3 +353,39 @@ def run_batch_experiment(
         mean_agent_1_ear=round(statistics.mean(ears_1), 4),
         mean_agent_2_ear=round(statistics.mean(ears_2), 4),
     )
+
+
+def run_factorial_sweep(
+    strategies: Sequence[str] = VALID_STRATEGIES,
+    information_loads: Sequence[int] = (12, 24, 48, 72),
+    anchoring_weights: Sequence[float] = (1.0, 0.75, 0.5),
+    diversity_ratios: Sequence[float] = (0.50,),
+    edges_per_node_d: Optional[int] = 2,
+    noise_epsilon: float = 0.0,
+    episodes_per_cell: int = 30,
+    stopping_threshold_gamma: int = 20,
+    base_seed: int = 42,
+) -> List[BatchMetricsSummary]:
+    """
+    Executa a varredura fatorial completa (Seção III de van Veen et al., 2020),
+    cobrindo todas as combinações de Estratégia x Carga de Informação x Ancoragem x Diversidade.
+    """
+    results: List[BatchMetricsSummary] = []
+    for r in diversity_ratios:
+        for strat in strategies:
+            for w1 in anchoring_weights:
+                for load in information_loads:
+                    summary = run_batch_experiment(
+                        num_episodes=episodes_per_cell,
+                        information_load=load,
+                        diversity_ratio=r,
+                        strategy=strat,
+                        agent_1_weight_w=w1,
+                        agent_2_weight_w=1.0,
+                        edges_per_node_d=edges_per_node_d,
+                        noise_epsilon=noise_epsilon,
+                        stopping_threshold_gamma=stopping_threshold_gamma,
+                        base_seed=base_seed,
+                    )
+                    results.append(summary)
+    return results
