@@ -21,15 +21,15 @@
 <line x1="80" y1="530.0" x2="305" y2="530.0" stroke="#eaeaea" stroke-width="1"/>
 <text x="72" y="534.0" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="10" fill="#555">0</text>
 <line x1="80" y1="492.0" x2="305" y2="492.0" stroke="#eaeaea" stroke-width="1"/>
-<text x="72" y="496.0" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="10" fill="#555">14</text>
+<text x="72" y="496.0" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="10" fill="#555">21</text>
 <line x1="80" y1="454.0" x2="305" y2="454.0" stroke="#eaeaea" stroke-width="1"/>
-<text x="72" y="458.0" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="10" fill="#555">28</text>
+<text x="72" y="458.0" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="10" fill="#555">42</text>
 <line x1="80" y1="416.0" x2="305" y2="416.0" stroke="#eaeaea" stroke-width="1"/>
-<text x="72" y="420.0" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="10" fill="#555">42</text>
+<text x="72" y="420.0" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="10" fill="#555">63</text>
 <line x1="80" y1="378.0" x2="305" y2="378.0" stroke="#eaeaea" stroke-width="1"/>
-<text x="72" y="382.0" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="10" fill="#555">56</text>
+<text x="72" y="382.0" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="10" fill="#555">84</text>
 <line x1="80" y1="340.0" x2="305" y2="340.0" stroke="#eaeaea" stroke-width="1"/>
-<text x="72" y="344.0" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="10" fill="#555">70</text>
+<text x="72" y="344.0" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="10" fill="#555">105</text>
 <text x="95.0" y="556" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10" fill="#444">12</text>
 <text x="134.0" y="556" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10" fill="#444">24</text>
 <text x="212.0" y="556" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10" fill="#444">48</text>
@@ -59,14 +59,14 @@
 <text x="465.0" y="556" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10" fill="#444">48</text>
 <text x="543.0" y="556" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10" fill="#444">72</text>
 <text x="445.5" y="576" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#222">Carga de Informação (I)</text>
-<polyline fill="none" stroke="#1b5e20" stroke-width="2.2" points="348.0,196.6 387.0,242.2 465.0,242.2 543.0,249.8"/>
-<polyline fill="none" stroke="#bf360c" stroke-width="2.2" points="348.0,519.1 387.0,497.4 465.0,497.4 543.0,502.9"/>
-<polyline fill="none" stroke="#1b5e20" stroke-width="2.2" stroke-dasharray="6,4" points="348.0,211.8 387.0,249.8 465.0,257.4 543.0,257.4"/>
-<polyline fill="none" stroke="#bf360c" stroke-width="2.2" stroke-dasharray="6,4" points="348.0,519.1 387.0,502.9 465.0,497.4 543.0,521.9"/>
-<polyline fill="none" stroke="#81c784" stroke-width="2.2" points="348.0,227.0 387.0,249.8 465.0,249.8 543.0,257.4"/>
-<polyline fill="none" stroke="#ffb74d" stroke-width="2.2" points="348.0,502.9 387.0,498.8 465.0,490.6 543.0,505.6"/>
-<polyline fill="none" stroke="#81c784" stroke-width="2.2" stroke-dasharray="6,4" points="348.0,234.6 387.0,265.0 465.0,249.8 543.0,265.0"/>
-<polyline fill="none" stroke="#ffb74d" stroke-width="2.2" stroke-dasharray="6,4" points="348.0,502.9 465.0,490.6"/>
+<polyline fill="none" stroke="#1b5e20" stroke-width="2.2" points="348.0,196.6 387.0,234.6 465.0,249.8 543.0,249.8"/>
+<polyline fill="none" stroke="#bf360c" stroke-width="2.2" points="348.0,522.8 387.0,509.2 465.0,510.1 543.0,505.6"/>
+<polyline fill="none" stroke="#1b5e20" stroke-width="2.2" stroke-dasharray="6,4" points="348.0,211.8 387.0,242.2 465.0,265.0 543.0,265.0"/>
+<polyline fill="none" stroke="#bf360c" stroke-width="2.2" stroke-dasharray="6,4" points="348.0,522.8 387.0,510.1"/>
+<polyline fill="none" stroke="#81c784" stroke-width="2.2" points="348.0,219.4 387.0,234.6 465.0,257.4 543.0,265.0"/>
+<polyline fill="none" stroke="#ffb74d" stroke-width="2.2" points="348.0,512.8 387.0,512.8 465.0,513.7"/>
+<polyline fill="none" stroke="#81c784" stroke-width="2.2" stroke-dasharray="6,4" points="348.0,234.6 387.0,257.4 465.0,257.4 543.0,265.0"/>
+<polyline fill="none" stroke="#ffb74d" stroke-width="2.2" stroke-dasharray="6,4" points="348.0,511.9 387.0,506.5 465.0,513.7"/>
 <text x="698.5" y="53" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="bold" fill="#222">c) Disagreement</text>
 <rect x="586" y="65" width="225" height="210" fill="none" stroke="#444" stroke-width="1.2"/>
 <rect x="586" y="330" width="225" height="210" fill="none" stroke="#444" stroke-width="1.2"/>
@@ -87,14 +87,14 @@
 <text x="718.0" y="556" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10" fill="#444">48</text>
 <text x="796.0" y="556" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10" fill="#444">72</text>
 <text x="698.5" y="576" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#222">Carga de Informação (I)</text>
-<polyline fill="none" stroke="#1b5e20" stroke-width="2.2" points="601.0,166.2 640.0,219.4 718.0,234.6 796.0,249.8"/>
-<polyline fill="none" stroke="#bf360c" stroke-width="2.2" points="601.0,505.6 640.0,509.6 718.0,502.9 796.0,521.9"/>
-<polyline fill="none" stroke="#1b5e20" stroke-width="2.2" stroke-dasharray="6,4" points="601.0,196.6 640.0,242.2 718.0,249.8 796.0,257.4"/>
-<polyline fill="none" stroke="#bf360c" stroke-width="2.2" stroke-dasharray="6,4" points="601.0,494.7 640.0,511.0 718.0,504.2 796.0,521.9"/>
-<polyline fill="none" stroke="#81c784" stroke-width="2.2" points="601.0,211.8 640.0,257.4 718.0,265.0 796.0,265.0"/>
-<polyline fill="none" stroke="#ffb74d" stroke-width="2.2" points="601.0,492.0 640.0,502.9"/>
-<polyline fill="none" stroke="#81c784" stroke-width="2.2" stroke-dasharray="6,4" points="601.0,227.0 640.0,257.4 718.0,265.0 796.0,265.0"/>
-<polyline fill="none" stroke="#ffb74d" stroke-width="2.2" stroke-dasharray="6,4" points="601.0,486.6 640.0,502.9"/>
+<polyline fill="none" stroke="#1b5e20" stroke-width="2.2" points="601.0,166.2 640.0,211.8 718.0,234.6 796.0,242.2"/>
+<polyline fill="none" stroke="#bf360c" stroke-width="2.2" points="601.0,513.7 640.0,510.1 718.0,485.7 796.0,504.7"/>
+<polyline fill="none" stroke="#1b5e20" stroke-width="2.2" stroke-dasharray="6,4" points="601.0,196.6 640.0,227.0 718.0,249.8 796.0,265.0"/>
+<polyline fill="none" stroke="#bf360c" stroke-width="2.2" stroke-dasharray="6,4" points="601.0,506.5 640.0,506.5 718.0,471.2"/>
+<polyline fill="none" stroke="#81c784" stroke-width="2.2" points="601.0,196.6 640.0,242.2 718.0,257.4 796.0,265.0"/>
+<polyline fill="none" stroke="#ffb74d" stroke-width="2.2" points="601.0,513.7 640.0,484.8 718.0,492.0"/>
+<polyline fill="none" stroke="#81c784" stroke-width="2.2" stroke-dasharray="6,4" points="601.0,234.6 640.0,249.8 718.0,265.0 796.0,265.0"/>
+<polyline fill="none" stroke="#ffb74d" stroke-width="2.2" stroke-dasharray="6,4" points="601.0,516.4 640.0,494.7"/>
 <text x="951.5" y="53" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="bold" fill="#222">d) Random</text>
 <rect x="839" y="65" width="225" height="210" fill="none" stroke="#444" stroke-width="1.2"/>
 <rect x="839" y="330" width="225" height="210" fill="none" stroke="#444" stroke-width="1.2"/>
@@ -115,14 +115,14 @@
 <text x="971.0" y="556" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10" fill="#444">48</text>
 <text x="1049.0" y="556" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10" fill="#444">72</text>
 <text x="951.5" y="576" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#222">Carga de Informação (I)</text>
-<polyline fill="none" stroke="#1b5e20" stroke-width="2.2" points="854.0,82.6 893.0,82.6 971.0,204.2 1049.0,173.8"/>
-<polyline fill="none" stroke="#bf360c" stroke-width="2.2" points="854.0,481.1 893.0,451.3 971.0,449.9 1049.0,402.4"/>
-<polyline fill="none" stroke="#1b5e20" stroke-width="2.2" stroke-dasharray="6,4" points="854.0,158.6 893.0,189.0 971.0,211.8 1049.0,204.2"/>
-<polyline fill="none" stroke="#bf360c" stroke-width="2.2" stroke-dasharray="6,4" points="854.0,482.5 893.0,449.9 971.0,386.1 1049.0,402.4"/>
-<polyline fill="none" stroke="#81c784" stroke-width="2.2" points="854.0,90.2 893.0,196.6 971.0,257.4 1049.0,249.8"/>
-<polyline fill="none" stroke="#ffb74d" stroke-width="2.2" points="854.0,475.7 893.0,421.4 971.0,481.1 1049.0,375.3"/>
-<polyline fill="none" stroke="#81c784" stroke-width="2.2" stroke-dasharray="6,4" points="854.0,211.8 893.0,242.2 971.0,257.4 1049.0,257.4"/>
-<polyline fill="none" stroke="#ffb74d" stroke-width="2.2" stroke-dasharray="6,4" points="854.0,475.7 893.0,426.9 971.0,451.3 1049.0,394.3"/>
+<polyline fill="none" stroke="#1b5e20" stroke-width="2.2" points="854.0,82.6 893.0,97.8 971.0,166.2 1049.0,181.4"/>
+<polyline fill="none" stroke="#bf360c" stroke-width="2.2" points="854.0,497.4 893.0,467.6 971.0,468.5 1049.0,430.5"/>
+<polyline fill="none" stroke="#1b5e20" stroke-width="2.2" stroke-dasharray="6,4" points="854.0,158.6 893.0,196.6 971.0,204.2 1049.0,227.0"/>
+<polyline fill="none" stroke="#bf360c" stroke-width="2.2" stroke-dasharray="6,4" points="854.0,498.3 893.0,488.4 971.0,439.5 1049.0,455.8"/>
+<polyline fill="none" stroke="#81c784" stroke-width="2.2" points="854.0,90.2 893.0,181.4 971.0,234.6 1049.0,257.4"/>
+<polyline fill="none" stroke="#ffb74d" stroke-width="2.2" points="854.0,495.6 893.0,461.2 971.0,473.0 1049.0,454.0"/>
+<polyline fill="none" stroke="#81c784" stroke-width="2.2" stroke-dasharray="6,4" points="854.0,204.2 893.0,227.0 971.0,257.4 1049.0,257.4"/>
+<polyline fill="none" stroke="#ffb74d" stroke-width="2.2" stroke-dasharray="6,4" points="854.0,497.4 893.0,452.2 971.0,510.1 1049.0,454.0"/>
 <line x1="88" y1="79" x2="106" y2="79" stroke="#1b5e20" stroke-width="2.2"/>
 <text x="110" y="82.5" font-family="Segoe UI, Arial, sans-serif" font-size="9" fill="#333">Diverso (r=0.75), sem viés (w1=1.0)</text>
 <line x1="88" y1="93" x2="106" y2="93" stroke="#1b5e20" stroke-width="2.2" stroke-dasharray="6,4"/>

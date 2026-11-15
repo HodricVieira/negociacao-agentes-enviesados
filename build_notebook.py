@@ -213,7 +213,7 @@ LLM_MODE = "huggingface" if torch.cuda.is_available() else "mock"
 MODEL_NAME = "Qwen/Qwen2.5-1.5B-Instruct"  # No Colab Pro (L4/A100), pode usar "Qwen/Qwen2.5-7B-Instruct"
 
 print(f"Modo LLM: {LLM_MODE} | Modelo: {MODEL_NAME} | Resultados em: {OUTPUT_DIR}")
-llm_engine = StatelessLLMEngine(mode=LLM_MODE, model_name_or_path=MODEL_NAME)"""
+llm_engine = StatelessLLMEngine(mode=LLM_MODE, model_name_or_path=MODEL_NAME, temperature=0.0)"""
             ),
         },
         {

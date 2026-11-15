@@ -67,11 +67,16 @@ class StatelessLLMEngine:
         import torch
         from transformers import AutoModelForCausalLM, AutoTokenizer
 
+        if torch.cuda.is_available():
+            dtype = torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float32
+        else:
+            dtype = torch.float32
+
         self._tokenizer = AutoTokenizer.from_pretrained(self.model_name_or_path)
         self._model = AutoModelForCausalLM.from_pretrained(
             self.model_name_or_path,
             device_map=self.device,
-            torch_dtype=torch.float16 if torch.cuda.is_available() else torch.float32,
+            dtype=dtype,
             attn_implementation="eager",  # Necessário para retornar matrizes de atenção explícitas
         )
         self._model.eval()
@@ -210,16 +215,25 @@ class StatelessLLMEngine:
         input_ids = inputs["input_ids"].to(self._model.device)
         attention_mask = inputs["attention_mask"].to(self._model.device)
 
+        pad_id = (
+            self._tokenizer.pad_token_id
+            if self._tokenizer.pad_token_id is not None
+            else self._tokenizer.eos_token_id
+        )
+        gen_kwargs: Dict[str, Any] = {
+            "input_ids": input_ids,
+            "attention_mask": attention_mask,
+            "max_new_tokens": self.max_new_tokens,
+            "do_sample": self.temperature > 0.0,
+            "pad_token_id": pad_id,
+            "return_dict_in_generate": True,
+            "output_attentions": True,
+        }
+        if self.temperature > 0.0:
+            gen_kwargs["temperature"] = self.temperature
+
         with torch.no_grad():
-            gen_out = self._model.generate(
-                input_ids=input_ids,
-                attention_mask=attention_mask,
-                max_new_tokens=self.max_new_tokens,
-                do_sample=self.temperature > 0.0,
-                temperature=max(self.temperature, 1e-3),
-                return_dict_in_generate=True,
-                output_attentions=True,
-            )
+            gen_out = self._model.generate(**gen_kwargs)
 
         prompt_len = input_ids.shape[1]
         generated_ids = gen_out.sequences[0, prompt_len:]
