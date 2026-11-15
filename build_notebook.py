@@ -137,14 +137,51 @@ Este notebook concentra **toda a execução e visualização** do experimento:
             "metadata": {},
             "outputs": [],
             "source": _src_lines(
-                """import sys
+                """import os
+import sys
 from pathlib import Path
+import torch
 
-# Garante que a raiz do projeto esteja no sys.path (funciona tanto na raiz quanto dentro de notebooks/)
-PROJECT_ROOT = Path.cwd().parent if Path.cwd().name == "notebooks" else Path.cwd()
+IN_COLAB = "google.colab" in sys.modules or os.path.exists("/content")
+SAVE_TO_DRIVE = True  # Persiste resultados no Google Drive quando rodando no Colab
+
+if IN_COLAB:
+    REPO_URL = "https://github.com/HodricVieira/negociacao-agentes-enviesados.git"
+    REPO_BRANCH = "notebook"
+    REPO_DIR = Path("/content/negociacao-agentes-enviesados")
+
+    if not REPO_DIR.exists():
+        !git clone -b {REPO_BRANCH} {REPO_URL} {REPO_DIR}
+    else:
+        !git -C {REPO_DIR} pull --ff-only
+
+    os.chdir(REPO_DIR)
+    PROJECT_ROOT = REPO_DIR
+    !pip install -q -r requirements.txt
+
+    if SAVE_TO_DRIVE:
+        from google.colab import drive
+        drive.mount("/content/drive")
+        OUTPUT_DIR = Path("/content/drive/MyDrive/colab_results/negociacao-agentes-enviesados")
+    else:
+        OUTPUT_DIR = PROJECT_ROOT / "results"
+else:
+    # Garante que a raiz do projeto esteja no sys.path (funciona tanto na raiz quanto dentro de notebooks/)
+    PROJECT_ROOT = Path.cwd().parent if Path.cwd().name == "notebooks" else Path.cwd()
+    OUTPUT_DIR = PROJECT_ROOT / "results"
+
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
+OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
+if torch.cuda.is_available():
+    gpu_name = torch.cuda.get_device_name(0)
+    vram_gb = torch.cuda.get_device_properties(0).total_memory / (1024 ** 3)
+    print(f"GPU ativa: {gpu_name} ({vram_gb:.1f} GB VRAM)")
+else:
+    print("Sem GPU CUDA detectada — usando fallback 'mock' (ou force LLM_MODE = 'huggingface').")
+
+from src.agents.llm_engine import StatelessLLMEngine
 from src.environment.hidden_profile import generate_hidden_profile
 from src.simulation.negotiation_runner import run_negotiation_episode, run_factorial_sweep
 from src.xai.ancova_stats import compute_ancova_table
@@ -169,8 +206,14 @@ SHARING_STRATEGY = "Disagreement"  # "Disagreement", "Advocacy", "Agreement", "R
 ANCHORING_WEIGHT_W1 = 0.50     # Peso atribuído pelo Agente 1 às evidências do Agente 2
 EDGES_PER_NODE_D = 2           # Conectividade da memória associativa (d)
 STOPPING_GAMMA = 20            # Limite de turnos sem atributo inédito para parada
-LLM_MODE = "mock"              # "mock" (execução rápida determinística) ou "huggingface" (PyTorch local)
-SEED = 2"""
+SEED = 2
+
+# Configuração do LLM (usa GPU HuggingFace automaticamente no Colab Pro; fallback 'mock' sem GPU)
+LLM_MODE = "huggingface" if torch.cuda.is_available() else "mock"
+MODEL_NAME = "Qwen/Qwen2.5-1.5B-Instruct"  # No Colab Pro (L4/A100), pode usar "Qwen/Qwen2.5-7B-Instruct"
+
+print(f"Modo LLM: {LLM_MODE} | Modelo: {MODEL_NAME} | Resultados em: {OUTPUT_DIR}")
+llm_engine = StatelessLLMEngine(mode=LLM_MODE, model_name_or_path=MODEL_NAME)"""
             ),
         },
         {
@@ -236,6 +279,7 @@ A tabela interativa abaixo destaca automaticamente os turnos críticos onde **a 
     agent_2_weight_w=1.00,
     edges_per_node_d=EDGES_PER_NODE_D,
     stopping_threshold_gamma=STOPPING_GAMMA,
+    llm_engine=llm_engine,
     seed=SEED + 10,
 )
 render_negotiation_timeline_html(result_biased, max_rows=14)"""
@@ -262,6 +306,7 @@ Rodando exatamente a mesma instância e semente, mas removendo o viés de ancora
     agent_2_weight_w=1.00,
     edges_per_node_d=EDGES_PER_NODE_D,
     stopping_threshold_gamma=STOPPING_GAMMA,
+    llm_engine=llm_engine,
     seed=SEED + 10,
 )
 render_negotiation_timeline_html(result_unbiased, max_rows=14)"""
@@ -288,7 +333,7 @@ O painel abaixo compara:
     result_biased.agent_2_coalition_shap,
     result_biased.agent_1_final_ear,
     result_biased.agent_2_final_ear,
-    output_path=PROJECT_ROOT / "results" / "xai_shap_attention_dashboard.svg",
+    output_path=OUTPUT_DIR / "xai_shap_attention_dashboard.svg",
 )
 NotebookHTMLView(xai_svg_path.read_text(encoding="utf-8"))"""
             ),
@@ -320,7 +365,7 @@ Executamos a grade multifatorial variando:
     stopping_threshold_gamma=STOPPING_GAMMA,
     base_seed=42,
 )
-export_batch_results_to_csv_and_json(summaries, output_dir=PROJECT_ROOT / "results")
+export_batch_results_to_csv_and_json(summaries, output_dir=OUTPUT_DIR)
 ancova_rows = compute_ancova_table(summaries)
 render_ancova_and_factorial_html(summaries, ancova_rows)"""
             ),
@@ -341,7 +386,7 @@ render_ancova_and_factorial_html(summaries, ancova_rows)"""
                 """r50_summaries = [s for s in summaries if abs(s.diversity_ratio - 0.50) < 1e-6]
 fig5_path = render_speed_accuracy_svg(
     r50_summaries,
-    output_path=PROJECT_ROOT / "results" / "speed_accuracy_anchoring.svg",
+    output_path=OUTPUT_DIR / "speed_accuracy_anchoring.svg",
 )
 NotebookHTMLView(fig5_path.read_text(encoding="utf-8"))"""
             ),
@@ -361,7 +406,7 @@ NotebookHTMLView(fig5_path.read_text(encoding="utf-8"))"""
             "source": _src_lines(
                 """fig7_path = render_diversity_anchoring_interaction_svg(
     summaries,
-    output_path=PROJECT_ROOT / "results" / "diversity_anchoring_interaction.svg",
+    output_path=OUTPUT_DIR / "diversity_anchoring_interaction.svg",
 )
 NotebookHTMLView(fig7_path.read_text(encoding="utf-8"))"""
             ),
