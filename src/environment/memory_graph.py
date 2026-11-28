@@ -111,7 +111,7 @@ def build_team_memory_graphs(
         attrs_map: Dict[str, Attribute] = {a.attr_id: a for a in common_attributes}
 
         # Rewire de 20% das arestas comuns para criar visões parcialmente sobrepostas
-        for u, v in base_edges:
+        for u, v in sorted(base_edges):
             if len(common_ids) > 2 and rng.random() < rewire_prob:
                 candidates = [w for w in common_ids if w != u and w not in adj[u]]
                 if candidates:

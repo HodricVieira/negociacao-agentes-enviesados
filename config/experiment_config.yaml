@@ -28,3 +28,11 @@ llm:
   max_new_tokens: 256
   temperature: 0.1
   prompt_mode: "explicit_weights"  # "prompt_induced" (Modo A) ou "explicit_weights" (Modo B)
+
+statistical_study:
+  master_seed: 2026
+  n_rounds_per_group: 100
+  alpha: 0.05
+  bootstrap_resamples: 10000
+  permutation_resamples: 10000
+  output_dir: "results/statistical_study"

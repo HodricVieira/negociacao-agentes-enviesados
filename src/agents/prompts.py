@@ -47,7 +47,7 @@ def build_system_instruction(
             f"informações iniciais de especialista. Enquanto cada atributo da sua [MEMORIA_INICIAL_PROPRIA] "
             f"tem peso total (w = 1.0), você deve tratar qualquer atributo listado em "
             f"[EVIDENCIAS_RECEBIDAS_OPONENTE] com ceticismo, atribuindo a ele exatamente peso w = {agent.anchoring_weight_w:.2f} "
-            f"(metade da importância dos seus dados originais) ao somar o suporte de O1, O2 e O3."
+            f"({agent.anchoring_weight_w * 100:.0f}% da importância dos seus dados originais) ao somar o suporte de O1, O2 e O3."
         )
     else:
         bias_text = (

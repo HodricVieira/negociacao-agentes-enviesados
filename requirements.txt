@@ -1,4 +1,6 @@
 numpy>=1.24.0
+scipy>=1.11.0
+statsmodels>=0.14.0
 networkx>=3.0
 torch>=2.1.0
 transformers>=4.38.0
@@ -7,4 +9,6 @@ shap>=0.44.0
 matplotlib>=3.7.0
 pandas>=2.0.0
 pyyaml>=6.0
+nbformat>=5.9.0
+nbclient>=0.10.0
 pytest>=7.4.0

@@ -49,13 +49,20 @@ class NegotiationResult:
     information_coverage: float
     agent_1_final_ear: float
     agent_2_final_ear: float
-    agent_1_shap: AttributeSHAPExplanation
-    agent_2_shap: AttributeSHAPExplanation
-    agent_1_coalition_shap: CoalitionSHAPReport
-    agent_2_coalition_shap: CoalitionSHAPReport
-    cot_audit_summary: CoTAuditSummary
+    agent_1_shap: Optional[AttributeSHAPExplanation]
+    agent_2_shap: Optional[AttributeSHAPExplanation]
+    agent_1_coalition_shap: Optional[CoalitionSHAPReport]
+    agent_2_coalition_shap: Optional[CoalitionSHAPReport]
+    cot_audit_summary: Optional[CoTAuditSummary]
+    final_agent_1_vote: str = ""
+    final_agent_2_vote: str = ""
+    anchoring_blocked_turn_count: int = 0
     attention_snapshots: List[TurnAttentionSnapshot] = field(default_factory=list)
     audit_log: List[TurnAuditRecord] = field(default_factory=list)
+
+    @property
+    def termination_reason(self) -> str:
+        return self.TerminationReason
 
 
 def run_negotiation_episode(
@@ -70,6 +77,7 @@ def run_negotiation_episode(
     llm_engine: Optional[StatelessLLMEngine] = None,
     prompt_mode: str = "explicit_weights",
     seed: Optional[int] = None,
+    compute_xai: bool = True,
 ) -> NegotiationResult:
     """
     Executa um episódio completo de negociação entre o Agente 1 (Enviesado) e o Agente 2 (Racional).
@@ -243,21 +251,26 @@ def run_negotiation_episode(
         else 1.0
     )
 
+    anchoring_turns = detect_anchoring_prevalence_turns(audit_log)
+
     return NegotiationResult(
         reached_optimal_consensus=reached_optimal,
         TerminationReason=termination_reason,
         consensus_choice=consensus_choice,
         optimal_choice=instance.optimal_name,
         total_turns=len(audit_log),
-        anchoring_prevalence_turns=detect_anchoring_prevalence_turns(audit_log),
+        anchoring_prevalence_turns=anchoring_turns,
         information_coverage=round(coverage, 4),
         agent_1_final_ear=round(current_ears[1], 4),
         agent_2_final_ear=round(current_ears[2], 4),
-        agent_1_shap=compute_attribute_shap_values(agent_1, target_idx=instance.optimal_idx),
-        agent_2_shap=compute_attribute_shap_values(agent_2, target_idx=instance.optimal_idx),
-        agent_1_coalition_shap=compute_coalition_shap(agent_1, target_idx=instance.optimal_idx),
-        agent_2_coalition_shap=compute_coalition_shap(agent_2, target_idx=instance.optimal_idx),
-        cot_audit_summary=audit_chain_of_thought_log(audit_log),
+        agent_1_shap=compute_attribute_shap_values(agent_1, target_idx=instance.optimal_idx) if compute_xai else None,
+        agent_2_shap=compute_attribute_shap_values(agent_2, target_idx=instance.optimal_idx) if compute_xai else None,
+        agent_1_coalition_shap=compute_coalition_shap(agent_1, target_idx=instance.optimal_idx) if compute_xai else None,
+        agent_2_coalition_shap=compute_coalition_shap(agent_2, target_idx=instance.optimal_idx) if compute_xai else None,
+        cot_audit_summary=audit_chain_of_thought_log(audit_log) if compute_xai else None,
+        final_agent_1_vote=ALTERNATIVE_NAMES[current_votes[1]],
+        final_agent_2_vote=ALTERNATIVE_NAMES[current_votes[2]],
+        anchoring_blocked_turn_count=len(anchoring_turns),
         attention_snapshots=att_tracker.snapshots,
         audit_log=audit_log,
     )
@@ -294,6 +307,7 @@ def run_batch_experiment(
     noise_epsilon: float = 0.0,
     stopping_threshold_gamma: int = 20,
     base_seed: int = 42,
+    llm_engine: Optional[StatelessLLMEngine] = None,
 ) -> BatchMetricsSummary:
     """Roda múltiplos episódios de Hidden Profile e calcula Acurácia (Eq. 3) e Velocidade (Eq. 4)."""
     correct_count = 0
@@ -303,7 +317,7 @@ def run_batch_experiment(
     ears_1: List[float] = []
     ears_2: List[float] = []
 
-    engine = StatelessLLMEngine(mode="mock")
+    engine = llm_engine or StatelessLLMEngine(mode="mock")
 
     for ep in range(num_episodes):
         ep_seed = base_seed + ep * 101
@@ -322,6 +336,7 @@ def run_batch_experiment(
             stopping_threshold_gamma=stopping_threshold_gamma,
             llm_engine=engine,
             seed=ep_seed + 1,
+            compute_xai=False,
         )
 
         coverages.append(res.information_coverage)
@@ -365,11 +380,13 @@ def run_factorial_sweep(
     episodes_per_cell: int = 30,
     stopping_threshold_gamma: int = 20,
     base_seed: int = 42,
+    llm_engine: Optional[StatelessLLMEngine] = None,
 ) -> List[BatchMetricsSummary]:
     """
     Executa a varredura fatorial completa (Seção III de van Veen et al., 2020),
     cobrindo todas as combinações de Estratégia x Carga de Informação x Ancoragem x Diversidade.
     """
+    engine = llm_engine or StatelessLLMEngine(mode="mock")
     results: List[BatchMetricsSummary] = []
     for r in diversity_ratios:
         for strat in strategies:
@@ -386,6 +403,7 @@ def run_factorial_sweep(
                         noise_epsilon=noise_epsilon,
                         stopping_threshold_gamma=stopping_threshold_gamma,
                         base_seed=base_seed,
+                        llm_engine=engine,
                     )
                     results.append(summary)
     return results

@@ -12,15 +12,22 @@ Gera visualizações vetoriais (.svg) sem depender obrigatoriamente de bibliotec
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Dict, List, Sequence, Tuple
+from typing import Any, Dict, List, Sequence, Tuple
 import csv
 import json
+import math
 
 from src.simulation.negotiation_runner import BatchMetricsSummary
 from src.xai.shap_explainer import CoalitionSHAPReport
 
 
 STRATEGY_ORDER = ("Agreement", "Advocacy", "Disagreement", "Random")
+
+
+def _sanitize_json_value(val: Any) -> Any:
+    if isinstance(val, float) and (math.isnan(val) or math.isinf(val)):
+        return None
+    return val
 
 
 def export_batch_results_to_csv_and_json(
@@ -60,8 +67,12 @@ def export_batch_results_to_csv_and_json(
             writer.writeheader()
             writer.writerows(rows)
 
+    sanitized_rows = [
+        {k: _sanitize_json_value(v) for k, v in row.items()}
+        for row in rows
+    ]
     with json_file.open("w", encoding="utf-8") as f:
-        json.dump(rows, f, indent=2, ensure_ascii=False)
+        json.dump(sanitized_rows, f, indent=2, ensure_ascii=False, allow_nan=False)
 
     return csv_file, json_file
 
