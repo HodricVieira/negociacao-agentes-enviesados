@@ -22,7 +22,7 @@ agents:
     initial_target_preference: 1   # O2 (índice 1)
 
 llm:
-  mode: "mock"                     # "mock" (heurístico/rápido para teste sem GPU) ou "huggingface" (PyTorch local)
+  mode: "huggingface"                     # "mock" (heurístico/rápido para teste sem GPU) ou "huggingface" (PyTorch local)
   model_name_or_path: "Qwen/Qwen2.5-1.5B-Instruct"
   device: "auto"                   # "cpu", "cuda", "auto"
   max_new_tokens: 256

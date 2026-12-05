@@ -1,6 +1,6 @@
 # Relatório Técnico-Científico: Análise Estatística do Impacto do Viés de Ancoragem em Negociações Multiagente sob *Hidden Profile*
 
-**Data de Geração:** 2026-11-28 17:49:55 | **Motor:** ABM Determinístico (`mock`) | **Semente Mestre:** `2026` | **Amostra:** `n = 100` rodadas independentes/grupo × 14 cenários (2,800 rodadas totais)
+**Data de Geração:** 2026-12-05 19:33:47 | **Motor:** ABM Determinístico (`mock`) | **Semente Mestre:** `2026` | **Amostra:** `n = 100` rodadas independentes/grupo × 14 cenários (2,800 rodadas totais)
 
 ---
 
@@ -167,7 +167,7 @@ Os experimentos com $n = 100$ rodadas independentes por grupo em 14 cenários fo
 
 - **Python:** `3.12.16` (Windows-11-10.0.26300-SP0)
 - **Versões:** `{'numpy': '2.5.5', 'scipy': '1.18.1', 'pandas': '3.1.1', 'statsmodels': '0.15.0', 'matplotlib': '3.11.2'}`
-- **Comando de execução:** `python run_statistical_study.py --rounds 100 --master-seed 2026 --output-dir results/statistical_study`
+- **Comando de execução:** `python run_statistical_study.py --rounds 100 --master-seed 2026 --output-dir D:/rodri/Programacoes/negociacao-agentes-enviesados/results/statistical_study`
 - **Arquivos de evidência gerados:**
   - `episodes_raw.csv` e `episodes_raw.json`: registros individuais de todas as 2.800 rodadas.
   - `hypothesis_tests_summary.csv` e `hypothesis_tests_summary.json`: resultados completos de todos os testes e pressupostos.
