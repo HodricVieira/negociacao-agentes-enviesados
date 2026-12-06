@@ -22,11 +22,12 @@ def build_and_execute_notebook(
     }
     nb.metadata["colab"] = {"provenance": []}
 
-    setup_cell = """#@title 0. Configuração do Ambiente (Google Colab / Local) e Google Drive
+    setup_cell = """#@title 0. Configuração do Ambiente (Google Colab / Local), GPU/LLM e Google Drive
 from datetime import datetime
 import importlib.util
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 
@@ -39,6 +40,13 @@ REPO_BRANCH = "Estatistico"  #@param {type:"string"}
 REPO_DIR_STR = "/content/negociacao-agentes-enviesados"  #@param {type:"string"}
 LOCAL_RESULTS_DIR = __LOCAL_RESULTS_DIR__
 
+LLM_MODE = "auto"  #@param ["auto", "huggingface", "mock"]
+MODEL_NAME = "Qwen/Qwen2.5-1.5B-Instruct"  #@param ["Qwen/Qwen2.5-1.5B-Instruct", "Qwen/Qwen2.5-3B-Instruct", "Qwen/Qwen2.5-7B-Instruct"] {allow-input: true}
+PROMPT_MODE = "explicit_weights"  #@param ["explicit_weights", "prompt_induced"]
+MAX_NEW_TOKENS = 256  #@param {type:"integer"}
+TEMPERATURE = 0.1  #@param {type:"number"}
+EXTRACT_ATTENTION = False  #@param {type:"boolean"}
+
 def _detect_colab() -> bool:
     if "google.colab" in sys.modules:
         return True
@@ -48,7 +56,20 @@ def _detect_colab() -> bool:
         return False
 
 
+def _detect_cuda() -> tuple[bool, str]:
+    if importlib.util.find_spec("torch") is None:
+        return False, "PyTorch não instalado"
+    import torch
+    if torch.cuda.is_available():
+        gpu_name = torch.cuda.get_device_name(0)
+        vram_gb = torch.cuda.get_device_properties(0).total_memory / (1024 ** 3)
+        return True, f"{gpu_name} ({vram_gb:.1f} GB VRAM)"
+    return False, "Sem GPU CUDA"
+
+
 IN_COLAB = _detect_colab()
+HAS_CUDA, GPU_DESC = _detect_cuda()
+ACTIVE_LLM_MODE = ("huggingface" if (IN_COLAB and HAS_CUDA) else "mock") if LLM_MODE == "auto" else LLM_MODE
 
 if IN_COLAB:
     REPO_DIR = Path(REPO_DIR_STR)
@@ -99,15 +120,28 @@ if IN_COLAB:
         ("matplotlib", "matplotlib"),
         ("yaml", "pyyaml"),
     ]
+    if ACTIVE_LLM_MODE == "huggingface":
+        required_pkgs.extend([
+            ("torch", "torch"),
+            ("transformers", "transformers"),
+            ("accelerate", "accelerate"),
+        ])
+
     missing_pkgs = [pkg for mod, pkg in required_pkgs if importlib.util.find_spec(mod) is None]
     if missing_pkgs:
         print(f"Instalando dependências ausentes: {missing_pkgs}")
         subprocess.run([sys.executable, "-m", "pip", "install", "-q", *missing_pkgs], check=True)
+        if ACTIVE_LLM_MODE == "huggingface":
+            HAS_CUDA, GPU_DESC = _detect_cuda()
 
     if SAVE_TO_DRIVE:
         from google.colab import drive
         drive.mount("/content/drive", force_remount=False)
-        base_output_dir = Path(DRIVE_OUTPUT_DIR)
+        if ACTIVE_LLM_MODE == "huggingface":
+            model_slug = re.sub(r"[^A-Za-z0-9._-]+", "_", MODEL_NAME.split("/")[-1])
+            base_output_dir = Path(DRIVE_OUTPUT_DIR) / f"llm_{model_slug}"
+        else:
+            base_output_dir = Path(DRIVE_OUTPUT_DIR)
     else:
         base_output_dir = PROJECT_ROOT / LOCAL_RESULTS_DIR
 else:
@@ -125,8 +159,10 @@ RESULTS_DIR = (
 RESULTS_DIR.mkdir(parents=True, exist_ok=True)
 
 env_label = "Google Colab" if IN_COLAB else "Local"
-print(f"Ambiente: {env_label} | Raiz do projeto: {PROJECT_ROOT.resolve()}")
-print(f"SAVE_TO_DRIVE={SAVE_TO_DRIVE} | Diretório de saída (RESULTS_DIR): {RESULTS_DIR.resolve()}")""".replace(
+llm_label = f"huggingface ({MODEL_NAME})" if ACTIVE_LLM_MODE == "huggingface" else "mock (ABM determinístico)"
+print(f"Ambiente: {env_label} | GPU: {GPU_DESC} | Raiz do projeto: {PROJECT_ROOT.resolve()}")
+print(f"Motor ativo: {llm_label} | SAVE_TO_DRIVE={SAVE_TO_DRIVE}")
+print(f"Diretório de saída (RESULTS_DIR): {RESULTS_DIR.resolve()}")""".replace(
         "__LOCAL_RESULTS_DIR__", repr(results_dir)
     )
 
@@ -136,11 +172,29 @@ import pandas as pd
 from IPython.display import display, Image, Markdown
 
 RUN_STUDY = True  #@param {type:"boolean"}
-ROUNDS_PER_GROUP = 100  #@param {type:"integer"}
+SCENARIO_PRESET = "auto"  #@param ["auto", "P1_only", "primary_P1_P2", "all_14"]
+ROUNDS_PER_GROUP_LLM = 30  #@param {type:"integer"}
+ROUNDS_PER_GROUP_MOCK = 100  #@param {type:"integer"}
+RESUME_CHECKPOINT = True  #@param {type:"boolean"}
 MASTER_SEED = 2026  #@param {type:"integer"}
 ALPHA = 0.05  #@param {type:"number"}
 N_BOOT = 10000  #@param {type:"integer"}
 N_PERM = 10000  #@param {type:"integer"}
+
+if SCENARIO_PRESET == "auto":
+    SELECTED_SCENARIOS = (
+        ["P1_primary_disagreement_distant", "P2_primary_disagreement_local"]
+        if ACTIVE_LLM_MODE == "huggingface"
+        else None
+    )
+elif SCENARIO_PRESET == "P1_only":
+    SELECTED_SCENARIOS = ["P1_primary_disagreement_distant"]
+elif SCENARIO_PRESET == "primary_P1_P2":
+    SELECTED_SCENARIOS = ["P1_primary_disagreement_distant", "P2_primary_disagreement_local"]
+else:
+    SELECTED_SCENARIOS = None
+
+ROUNDS_PER_GROUP = ROUNDS_PER_GROUP_LLM if ACTIVE_LLM_MODE == "huggingface" else ROUNDS_PER_GROUP_MOCK
 
 REQUIRED_FILES = [
     RESULTS_DIR / "episodes_raw.csv",
@@ -164,6 +218,10 @@ if RUN_STUDY or missing_files:
         )
     from run_statistical_study import run_study
 
+    print(
+        f"Configuração: SCENARIO_PRESET={SCENARIO_PRESET} | cenários={SELECTED_SCENARIOS or 'ALL (14)'} | "
+        f"rounds/grupo={ROUNDS_PER_GROUP} | motor={ACTIVE_LLM_MODE} | resume={RESUME_CHECKPOINT}"
+    )
     run_study(
         rounds_per_group=ROUNDS_PER_GROUP,
         master_seed=MASTER_SEED,
@@ -171,6 +229,14 @@ if RUN_STUDY or missing_files:
         alpha=ALPHA,
         n_boot=N_BOOT,
         n_perm=N_PERM,
+        llm_mode=ACTIVE_LLM_MODE,
+        model_name=MODEL_NAME,
+        max_new_tokens=MAX_NEW_TOKENS,
+        temperature=TEMPERATURE,
+        prompt_mode=PROMPT_MODE,
+        extract_attention=EXTRACT_ATTENTION,
+        scenario_ids=SELECTED_SCENARIOS,
+        resume_checkpoint=RESUME_CHECKPOINT,
     )
 else:
     print(f"Reutilizando artefatos existentes em {RESULTS_DIR} (RUN_STUDY = False).")
@@ -221,14 +287,16 @@ print(f"Persistência concluída no {storage_target}: {len(all_files)} arquivo(s
         nbf.v4.new_markdown_cell(
             "# Estudo Estatístico e Testes de Hipótese: Negociação Multiagente sob *Hidden Profile* e Viés de Ancoragem\n\n"
             "Este notebook consolida a coleta experimental com **amostras independentes** "
-            "(**Controle** $w_1 = 1.0$ vs. **Tratamento** $w_1 = 0.5 / 0.75$, com $n = 100$ rodadas por grupo), "
+            "(**Controle** $w_1 = 1.0$ vs. **Tratamento** $w_1 = 0.5 / 0.75$), "
             "a verificação formal de pressupostos (normalidade e homocedasticidade), os testes de hipótese "
             "(**Welch**, **Mann-Whitney U**, **Bootstrap BCa**, **Permutação**, **Fisher** e **Qui-Quadrado**) "
             "e os gráficos gerados para evidência e futura submissão a evento.\n\n"
-            "> **Compatibilidade Google Colab & Google Drive:** Ao ser executado no Google Colab, o notebook detecta "
-            "o ambiente automaticamente, sincroniza o repositório, monta o Google Drive, executa o pipeline "
-            "estatístico completo (`run_study`) e salva todos os datasets (CSV/JSON), figuras (PNG/SVG) e o "
-            "relatório técnico em Markdown diretamente no Drive (mantendo compatibilidade total com execução local)."
+            "> **Execução no Google Colab (LLM real em GPU ou ABM `mock`) & Persistência no Drive:** "
+            "No Colab com GPU CUDA (`LLM_MODE = \"auto\"`), o notebook usa automaticamente um **LLM real via HuggingFace** "
+            "(ex.: `Qwen/Qwen2.5-1.5B-Instruct`) nos cenários principais com **checkpoint por episódio salvo diretamente no Google Drive** "
+            "(`episodes_checkpoint.jsonl`), permitindo retomar de onde parou se a sessão expirar. "
+            "Sem GPU ou em execução local (`mock`), executa a bateria completa de 14 cenários determinísticos e salva todos os CSVs, "
+            "JSONs, figuras (PNG/SVG) e o relatório técnico em Markdown."
         ),
         nbf.v4.new_code_cell(setup_cell),
         nbf.v4.new_code_cell(exec_load_cell),

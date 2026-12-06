@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import argparse
 from pathlib import Path
-from typing import Any, Dict
+from typing import Any, Dict, Optional, Sequence
 
 import matplotlib
 import numpy as np
@@ -21,6 +21,7 @@ import pandas as pd
 import scipy
 import statsmodels
 
+from src.agents.llm_engine import StatelessLLMEngine
 from src.analysis.hypothesis_testing import analyze_all_scenarios
 from src.analysis.report_generator import (
     export_statistical_datasets,
@@ -28,10 +29,16 @@ from src.analysis.report_generator import (
     generate_markdown_report,
 )
 from src.analysis.statistical_experiment import (
-    build_default_scenarios,
     load_statistical_config,
     run_multiparameter_study,
+    select_scenarios,
 )
+
+
+def _fmt_opt(val: Optional[float], fmt: str = ".2f") -> str:
+    if val is None:
+        return "N/A"
+    return format(val, fmt)
 
 
 def run_study(
@@ -41,10 +48,49 @@ def run_study(
     alpha: float = 0.05,
     n_boot: int = 10_000,
     n_perm: int = 10_000,
+    llm_mode: str = "mock",
+    model_name: str = "Qwen/Qwen2.5-1.5B-Instruct",
+    device: str = "auto",
+    max_new_tokens: int = 256,
+    temperature: float = 0.1,
+    prompt_mode: str = "explicit_weights",
+    extract_attention: bool = False,
+    scenario_ids: Optional[Sequence[str]] = None,
+    resume_checkpoint: bool = True,
+    llm_engine: Optional[StatelessLLMEngine] = None,
 ) -> Dict[str, Any]:
-    scenarios = build_default_scenarios(n_rounds_per_group=rounds_per_group)
-    print(f"[1/4] Coletando {len(scenarios)} cenários x 2 grupos x {rounds_per_group} rodadas (seed={master_seed})...")
-    df_episodes = run_multiparameter_study(scenarios, master_seed=master_seed)
+    scenarios = select_scenarios(scenario_ids=scenario_ids, n_rounds_per_group=rounds_per_group)
+    engine = llm_engine or StatelessLLMEngine(
+        mode=llm_mode,
+        model_name_or_path=model_name,
+        device=device,
+        max_new_tokens=max_new_tokens,
+        temperature=temperature,
+        extract_attention=extract_attention,
+    )
+    checkpoint_path = (
+        output_dir / "episodes_checkpoint.jsonl"
+        if (resume_checkpoint and engine.mode == "huggingface")
+        else None
+    )
+
+    motor_desc = (
+        f"huggingface ({engine.model_name_or_path}, prompt={prompt_mode}, extract_attention={engine.extract_attention})"
+        if engine.mode == "huggingface"
+        else "mock (ABM determinístico)"
+    )
+    print(f"[1/4] Motor: {motor_desc}")
+    print(f"      Coletando {len(scenarios)} cenário(s) x 2 grupos x {rounds_per_group} rodadas (seed={master_seed})...")
+    if checkpoint_path is not None:
+        print(f"      Checkpoint por episódio ativo em: {checkpoint_path}")
+
+    df_episodes = run_multiparameter_study(
+        scenarios,
+        master_seed=master_seed,
+        llm_engine=engine,
+        prompt_mode=prompt_mode,
+        checkpoint_path=checkpoint_path,
+    )
     print(f"      -> {len(df_episodes)} rodadas individuais coletadas (0 seeds compartilhados).")
 
     print("[2/4] Verificando pressupostos e executando testes de hipótese...")
@@ -66,6 +112,11 @@ def run_study(
         "alpha": alpha,
         "bootstrap_resamples": n_boot,
         "permutation_resamples": n_perm,
+        "llm_mode": engine.mode,
+        "llm_model": engine.model_name_or_path if engine.mode == "huggingface" else "mock",
+        "prompt_mode": prompt_mode,
+        "extract_attention": engine.extract_attention,
+        "scenario_ids": [s.scenario_id for s in scenarios],
         "package_versions": {
             "numpy": np.__version__,
             "scipy": scipy.__version__,
@@ -91,9 +142,9 @@ def run_study(
         oc = r["outcomes_test"]
         print(f"* {r['scenario_name']}")
         print(
-            f"  - Iterações (total_turns): Ctrl={tt['control_desc']['mean']:.2f}±{tt['control_desc']['std']:.2f} "
-            f"vs Treat={tt['treatment_desc']['mean']:.2f}±{tt['treatment_desc']['std']:.2f} | "
-            f"Welch p={tt['welch_p']:.4g}, MW p={tt['mann_whitney_p']:.4g}, g={tt['hedges_g']:+.3f}"
+            f"  - Iterações (total_turns): Ctrl={_fmt_opt(tt['control_desc']['mean'])}±{_fmt_opt(tt['control_desc']['std'])} "
+            f"vs Treat={_fmt_opt(tt['treatment_desc']['mean'])}±{_fmt_opt(tt['treatment_desc']['std'])} | "
+            f"Welch p={_fmt_opt(tt['welch_p'], '.4g')}, MW p={_fmt_opt(tt['mann_whitney_p'], '.4g')}, g={_fmt_opt(tt['hedges_g'], '+.3f')}"
         )
         print(
             f"  - Normalidade aprox.? Ctrl={tt['control_desc']['is_approx_normal']} "
@@ -105,7 +156,7 @@ def run_study(
         )
         print(
             f"  - Consenso Ótimo (O3): Ctrl={oc['control_optimal_rate']*100:.1f}% vs "
-            f"Treat={oc['treatment_optimal_rate']*100:.1f}% | Fisher p={oc['fisher_p']:.4g}, OR={oc['odds_ratio']:.3f}"
+            f"Treat={oc['treatment_optimal_rate']*100:.1f}% | Fisher p={_fmt_opt(oc['fisher_p'], '.4g')}, OR={_fmt_opt(oc['odds_ratio'], '.3f')}"
         )
     print(f"\nRelatório salvo em: {report_path}")
     return {
@@ -119,13 +170,22 @@ def run_study(
 
 def main() -> None:
     cfg = load_statistical_config("config/experiment_config.yaml")
-    parser = argparse.ArgumentParser(description="Executa estudo estatístico Controle vs Tratamento (n=100/grupo)")
+    parser = argparse.ArgumentParser(description="Executa estudo estatístico Controle vs Tratamento")
     parser.add_argument("--rounds", type=int, default=int(cfg["n_rounds_per_group"]))
     parser.add_argument("--master-seed", type=int, default=int(cfg["master_seed"]))
     parser.add_argument("--output-dir", type=str, default=str(cfg["output_dir"]))
     parser.add_argument("--alpha", type=float, default=float(cfg["alpha"]))
     parser.add_argument("--n-boot", type=int, default=int(cfg["bootstrap_resamples"]))
     parser.add_argument("--n-perm", type=int, default=int(cfg["permutation_resamples"]))
+    parser.add_argument("--llm-mode", type=str, choices=["mock", "huggingface"], default="mock")
+    parser.add_argument("--model", type=str, default="Qwen/Qwen2.5-1.5B-Instruct")
+    parser.add_argument("--device", type=str, default="auto")
+    parser.add_argument("--max-new-tokens", type=int, default=256)
+    parser.add_argument("--temperature", type=float, default=0.1)
+    parser.add_argument("--prompt-mode", type=str, choices=["explicit_weights", "prompt_induced"], default="explicit_weights")
+    parser.add_argument("--extract-attention", action="store_true")
+    parser.add_argument("--scenarios", nargs="*", default=None)
+    parser.add_argument("--no-resume", action="store_true")
     args = parser.parse_args()
 
     run_study(
@@ -135,6 +195,15 @@ def main() -> None:
         alpha=args.alpha,
         n_boot=args.n_boot,
         n_perm=args.n_perm,
+        llm_mode=args.llm_mode,
+        model_name=args.model,
+        device=args.device,
+        max_new_tokens=args.max_new_tokens,
+        temperature=args.temperature,
+        prompt_mode=args.prompt_mode,
+        extract_attention=args.extract_attention,
+        scenario_ids=args.scenarios,
+        resume_checkpoint=not args.no_resume,
     )
 
 

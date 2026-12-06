@@ -49,12 +49,14 @@ class StatelessLLMEngine:
         device: str = "auto",
         max_new_tokens: int = 256,
         temperature: float = 0.1,
+        extract_attention: bool = True,
     ) -> None:
         self.mode = mode.lower()
         self.model_name_or_path = model_name_or_path
         self.device = device
         self.max_new_tokens = max_new_tokens
         self.temperature = temperature
+        self.extract_attention = extract_attention
 
         self._tokenizer: Any = None
         self._model: Any = None
@@ -63,7 +65,7 @@ class StatelessLLMEngine:
             self._load_huggingface_model()
 
     def _load_huggingface_model(self) -> None:
-        """Carrega o modelo local e o tokenizador com suporte à extração de tensores de atenção."""
+        """Carrega o modelo local e o tokenizador com suporte opcional à extração de atenção."""
         import torch
         from transformers import AutoModelForCausalLM, AutoTokenizer
 
@@ -73,11 +75,17 @@ class StatelessLLMEngine:
             dtype = torch.float32
 
         self._tokenizer = AutoTokenizer.from_pretrained(self.model_name_or_path)
+        load_kwargs: Dict[str, Any] = {
+            "device_map": self.device,
+            "dtype": dtype,
+        }
+        if self.extract_attention:
+            # Necessário para retornar matrizes de atenção explícitas; quando False usa SDPA/FlashAttention
+            load_kwargs["attn_implementation"] = "eager"
+
         self._model = AutoModelForCausalLM.from_pretrained(
             self.model_name_or_path,
-            device_map=self.device,
-            dtype=dtype,
-            attn_implementation="eager",  # Necessário para retornar matrizes de atenção explícitas
+            **load_kwargs,
         )
         self._model.eval()
 
@@ -209,9 +217,9 @@ class StatelessLLMEngine:
         inputs = self._tokenizer(
             prompt_bundle.full_text,
             return_tensors="pt",
-            return_offsets_mapping=True,
+            return_offsets_mapping=self.extract_attention,
         )
-        offset_mapping = inputs.pop("offset_mapping")[0].tolist()
+        offset_mapping = inputs.pop("offset_mapping")[0].tolist() if self.extract_attention else []
         input_ids = inputs["input_ids"].to(self._model.device)
         attention_mask = inputs["attention_mask"].to(self._model.device)
 
@@ -227,7 +235,7 @@ class StatelessLLMEngine:
             "do_sample": self.temperature > 0.0,
             "pad_token_id": pad_id,
             "return_dict_in_generate": True,
-            "output_attentions": True,
+            "output_attentions": self.extract_attention,
         }
         if self.temperature > 0.0:
             gen_kwargs["temperature"] = self.temperature
@@ -239,13 +247,18 @@ class StatelessLLMEngine:
         generated_ids = gen_out.sequences[0, prompt_len:]
         raw_text = self._tokenizer.decode(generated_ids, skip_special_tokens=True)
 
-        # Extrai a atenção média da última camada sobre os tokens de entrada (prompt)
-        per_attr_att, self_mass, other_mass, ear = self._extract_prompt_attention(
-            gen_out.attentions,
-            prompt_bundle.full_text,
-            offset_mapping,
-            agent,
-        )
+        if self.extract_attention:
+            # Extrai a atenção média da última camada sobre os tokens de entrada (prompt)
+            per_attr_att, self_mass, other_mass, ear = self._extract_prompt_attention(
+                gen_out.attentions,
+                prompt_bundle.full_text,
+                offset_mapping,
+                agent,
+            )
+        else:
+            per_attr_att, self_mass, other_mass, ear = {}, 0.5, 0.5, 0.0
+
+        del gen_out
 
         # Faz o parse seguro do JSON gerado pelo LLM (com fallback para o voto ABM se malformado)
         abm_pref_idx, weighted_sums = agent.evaluate_abm_preference()

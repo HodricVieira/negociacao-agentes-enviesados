@@ -12,8 +12,11 @@ from __future__ import annotations
 
 from dataclasses import asdict, dataclass
 import hashlib
+import json
+import os
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Sequence
+import time
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 import yaml
 import pandas as pd
 
@@ -297,6 +300,85 @@ def build_default_scenarios(n_rounds_per_group: int = 100) -> List[ScenarioSpec]
     ]
 
 
+def select_scenarios(
+    scenario_ids: Optional[Sequence[str]] = None,
+    n_rounds_per_group: int = 100,
+) -> List[ScenarioSpec]:
+    """
+    Seleciona um subconjunto dos cenários padrão por ID completo ou prefixo (ex.: 'P1', 'P2', 'I2').
+    Retorna todos os cenários se `scenario_ids` for None, vazio ou contiver 'ALL'.
+    """
+    all_specs = build_default_scenarios(n_rounds_per_group=n_rounds_per_group)
+    if not scenario_ids:
+        return all_specs
+
+    tokens = [str(tok).strip() for tok in scenario_ids if str(tok).strip()]
+    if not tokens or any(tok.upper() == "ALL" for tok in tokens):
+        return all_specs
+
+    by_id = {spec.scenario_id: spec for spec in all_specs}
+    by_prefix = {spec.scenario_id.split("_", 1)[0]: spec for spec in all_specs}
+
+    selected: List[ScenarioSpec] = []
+    seen_ids: set[str] = set()
+    unknown: List[str] = []
+
+    for tok in tokens:
+        spec = by_id.get(tok) or by_prefix.get(tok)
+        if spec is None:
+            unknown.append(tok)
+            continue
+        if spec.scenario_id not in seen_ids:
+            seen_ids.add(spec.scenario_id)
+            selected.append(spec)
+
+    if unknown:
+        avail = ", ".join(spec.scenario_id for spec in all_specs)
+        raise ValueError(f"Cenário(s) desconhecido(s): {unknown}. Disponíveis: {avail}")
+
+    return selected
+
+
+def _load_episode_checkpoint(
+    checkpoint_path: Path,
+    expected_meta: Dict[str, Any],
+) -> Dict[Tuple[str, str, int], EpisodeRecord]:
+    """Carrega registros já concluídos de um checkpoint JSONL compatível com `expected_meta`."""
+    cache: Dict[Tuple[str, str, int], EpisodeRecord] = {}
+    if not checkpoint_path.exists():
+        return cache
+
+    with checkpoint_path.open("r", encoding="utf-8") as f:
+        for line in f:
+            stripped = line.strip()
+            if not stripped:
+                continue
+            try:
+                entry = json.loads(stripped)
+                if entry.get("meta") != expected_meta:
+                    continue
+                rec = EpisodeRecord(**entry["record"])
+                cache[(rec.scenario_id, rec.group, rec.round_idx)] = rec
+            except (json.JSONDecodeError, TypeError, KeyError):
+                continue
+
+    return cache
+
+
+def _append_episode_checkpoint(
+    checkpoint_path: Path,
+    meta: Dict[str, Any],
+    rec: EpisodeRecord,
+) -> None:
+    """Persiste imediatamente um episódio concluído no checkpoint JSONL (seguro para Google Drive)."""
+    checkpoint_path.parent.mkdir(parents=True, exist_ok=True)
+    line = json.dumps({"meta": meta, "record": asdict(rec)}, ensure_ascii=False) + "\n"
+    with checkpoint_path.open("a", encoding="utf-8") as f:
+        f.write(line)
+        f.flush()
+        os.fsync(f.fileno())
+
+
 def _classify_final_outcome(
     reached_optimal: bool,
     consensus_choice: Optional[str],
@@ -317,6 +399,11 @@ def run_two_group_scenario(
     spec: ScenarioSpec,
     master_seed: int = 2026,
     llm_engine: Optional[StatelessLLMEngine] = None,
+    prompt_mode: str = "explicit_weights",
+    checkpoint_path: Optional[Path] = None,
+    checkpoint_cache: Optional[Dict[Tuple[str, str, int], EpisodeRecord]] = None,
+    checkpoint_meta: Optional[Dict[str, Any]] = None,
+    verbose_progress: bool = False,
 ) -> List[EpisodeRecord]:
     """
     Executa um cenário completo com dois grupos independentes (Controle vs. Tratamento),
@@ -343,6 +430,17 @@ def run_two_group_scenario(
             seeds_by_group[group_name].add(inst_seed)
             seeds_by_group[group_name].add(ep_seed)
 
+            cache_key = (spec.scenario_id, group_name, round_idx)
+            cached_rec = checkpoint_cache.get(cache_key) if checkpoint_cache is not None else None
+            if (
+                cached_rec is not None
+                and cached_rec.instance_seed == inst_seed
+                and cached_rec.episode_seed == ep_seed
+            ):
+                records.append(cached_rec)
+                continue
+
+            t0 = time.perf_counter()
             instance = generate_hidden_profile(
                 information_load=spec.information_load,
                 diversity_ratio=spec.diversity_ratio,
@@ -358,9 +456,11 @@ def run_two_group_scenario(
                 stopping_threshold_gamma=spec.stopping_threshold_gamma,
                 max_turns=spec.max_turns,
                 llm_engine=engine,
+                prompt_mode=prompt_mode,
                 seed=ep_seed,
                 compute_xai=False,
             )
+            dt = time.perf_counter() - t0
 
             reached_opt = int(res.reached_optimal_consensus)
             final_outcome = _classify_final_outcome(
@@ -370,41 +470,52 @@ def run_two_group_scenario(
             )
             bias_pull = int((not res.reached_optimal_consensus) and (res.consensus_choice == "O1"))
 
-            records.append(
-                EpisodeRecord(
-                    scenario_id=spec.scenario_id,
-                    scenario_name=spec.name,
-                    category=spec.category,
-                    is_primary=spec.is_primary,
-                    group=group_name,
-                    round_idx=round_idx,
-                    instance_seed=inst_seed,
-                    episode_seed=ep_seed,
-                    strategy=spec.strategy,
-                    information_load=spec.information_load,
-                    diversity_ratio=spec.diversity_ratio,
-                    agent_1_weight_w=w1,
-                    agent_2_weight_w=spec.agent_2_weight_w,
-                    edges_per_node_d=spec.edges_per_node_d,
-                    noise_epsilon=spec.noise_epsilon,
-                    stopping_threshold_gamma=spec.stopping_threshold_gamma,
-                    max_turns=spec.max_turns,
-                    total_turns=res.total_turns,
-                    turns_to_optimal_consensus=res.total_turns if res.reached_optimal_consensus else None,
-                    reached_optimal_consensus=reached_opt,
-                    final_outcome=final_outcome,
-                    termination_reason=res.TerminationReason,
-                    consensus_choice=res.consensus_choice,
-                    final_agent_1_vote=res.final_agent_1_vote,
-                    final_agent_2_vote=res.final_agent_2_vote,
-                    bias_pull_o1=bias_pull,
-                    information_coverage=res.information_coverage,
-                    anchoring_blocked_turns=res.anchoring_blocked_turn_count,
-                    agent_1_final_ear=res.agent_1_final_ear,
-                    agent_2_final_ear=res.agent_2_final_ear,
-                    generation_attempts=instance.generation_attempts,
-                )
+            rec = EpisodeRecord(
+                scenario_id=spec.scenario_id,
+                scenario_name=spec.name,
+                category=spec.category,
+                is_primary=spec.is_primary,
+                group=group_name,
+                round_idx=round_idx,
+                instance_seed=inst_seed,
+                episode_seed=ep_seed,
+                strategy=spec.strategy,
+                information_load=spec.information_load,
+                diversity_ratio=spec.diversity_ratio,
+                agent_1_weight_w=w1,
+                agent_2_weight_w=spec.agent_2_weight_w,
+                edges_per_node_d=spec.edges_per_node_d,
+                noise_epsilon=spec.noise_epsilon,
+                stopping_threshold_gamma=spec.stopping_threshold_gamma,
+                max_turns=spec.max_turns,
+                total_turns=res.total_turns,
+                turns_to_optimal_consensus=res.total_turns if res.reached_optimal_consensus else None,
+                reached_optimal_consensus=reached_opt,
+                final_outcome=final_outcome,
+                termination_reason=res.TerminationReason,
+                consensus_choice=res.consensus_choice,
+                final_agent_1_vote=res.final_agent_1_vote,
+                final_agent_2_vote=res.final_agent_2_vote,
+                bias_pull_o1=bias_pull,
+                information_coverage=res.information_coverage,
+                anchoring_blocked_turns=res.anchoring_blocked_turn_count,
+                agent_1_final_ear=res.agent_1_final_ear,
+                agent_2_final_ear=res.agent_2_final_ear,
+                generation_attempts=instance.generation_attempts,
             )
+            records.append(rec)
+
+            if checkpoint_path is not None and checkpoint_meta is not None:
+                _append_episode_checkpoint(checkpoint_path, checkpoint_meta, rec)
+                if checkpoint_cache is not None:
+                    checkpoint_cache[cache_key] = rec
+
+            if verbose_progress:
+                print(
+                    f"  [{spec.scenario_id} | {group_name} {round_idx}/{spec.n_rounds_per_group}] "
+                    f"turns={rec.total_turns}, outcome={rec.final_outcome} ({dt:.1f}s)",
+                    flush=True,
+                )
 
     # Garantia programática de independência amostral entre Controle e Tratamento
     if not seeds_by_group["control"].isdisjoint(seeds_by_group["treatment"]):
@@ -419,16 +530,41 @@ def run_multiparameter_study(
     specs: Optional[Sequence[ScenarioSpec]] = None,
     master_seed: int = 2026,
     llm_engine: Optional[StatelessLLMEngine] = None,
+    prompt_mode: str = "explicit_weights",
+    checkpoint_path: Optional[Path] = None,
+    verbose_progress: Optional[bool] = None,
 ) -> pd.DataFrame:
     """Executa toda a bateria multiparâmetro e retorna um DataFrame consolidado por rodada."""
     scenario_list = list(specs) if specs is not None else build_default_scenarios()
     engine = llm_engine or StatelessLLMEngine(mode="mock")
+    show_progress = (engine.mode == "huggingface") if verbose_progress is None else verbose_progress
+
+    checkpoint_meta: Dict[str, Any] = {
+        "llm_mode": engine.mode,
+        "llm_model": engine.model_name_or_path if engine.mode == "huggingface" else "mock",
+        "prompt_mode": prompt_mode,
+        "master_seed": master_seed,
+    }
+    checkpoint_cache: Optional[Dict[Tuple[str, str, int], EpisodeRecord]] = None
+    if checkpoint_path is not None:
+        checkpoint_cache = _load_episode_checkpoint(checkpoint_path, checkpoint_meta)
+        if checkpoint_cache:
+            print(f"      -> Retomando {len(checkpoint_cache)} episódio(s) do checkpoint: {checkpoint_path}")
 
     all_records: List[Dict[str, Any]] = []
     seen_instance_seeds: set[int] = set()
 
     for spec in scenario_list:
-        recs = run_two_group_scenario(spec, master_seed=master_seed, llm_engine=engine)
+        recs = run_two_group_scenario(
+            spec,
+            master_seed=master_seed,
+            llm_engine=engine,
+            prompt_mode=prompt_mode,
+            checkpoint_path=checkpoint_path,
+            checkpoint_cache=checkpoint_cache,
+            checkpoint_meta=checkpoint_meta,
+            verbose_progress=show_progress,
+        )
         for rec in recs:
             if rec.instance_seed in seen_instance_seeds:
                 raise RuntimeError(

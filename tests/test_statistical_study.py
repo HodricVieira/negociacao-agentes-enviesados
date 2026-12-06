@@ -20,6 +20,7 @@ import unittest
 import numpy as np
 import pandas as pd
 
+from src.agents.llm_engine import StatelessLLMEngine
 from src.analysis.hypothesis_testing import (
     analyze_all_scenarios,
     assess_group_distribution,
@@ -37,6 +38,7 @@ from src.analysis.statistical_experiment import (
     derive_independent_seed,
     run_multiparameter_study,
     run_two_group_scenario,
+    select_scenarios,
 )
 
 
@@ -170,6 +172,103 @@ class TestStatisticalStudyPipeline(unittest.TestCase):
             # Garante JSON estrito sem NaN/Infinity
             json.loads(data_paths["episodes_raw_json"].read_text(encoding="utf-8"), parse_constant=_reject_nan)
             json.loads(data_paths["summary_json"].read_text(encoding="utf-8"), parse_constant=_reject_nan)
+
+    def test_select_scenarios_by_prefix_full_id_and_invalid(self) -> None:
+        all_specs = select_scenarios(None, n_rounds_per_group=15)
+        self.assertEqual(len(all_specs), 14)
+        self.assertEqual(all_specs[0].n_rounds_per_group, 15)
+
+        all_kw = select_scenarios(["all"], n_rounds_per_group=10)
+        self.assertEqual(len(all_kw), 14)
+
+        subset = select_scenarios(["P1", "P2_primary_disagreement_local", "P1"], n_rounds_per_group=12)
+        self.assertEqual(
+            [s.scenario_id for s in subset],
+            ["P1_primary_disagreement_distant", "P2_primary_disagreement_local"],
+        )
+        self.assertEqual(subset[0].n_rounds_per_group, 12)
+
+        with self.assertRaises(ValueError):
+            select_scenarios(["INVALID_SCENARIO"])
+
+    def test_checkpoint_save_resume_and_metadata_isolation(self) -> None:
+        specs = select_scenarios(["P1"], n_rounds_per_group=3)
+        with tempfile.TemporaryDirectory() as tmpdir:
+            ckpt = Path(tmpdir) / "episodes_checkpoint.jsonl"
+            df_first = run_multiparameter_study(
+                specs,
+                master_seed=2026,
+                llm_engine=StatelessLLMEngine(mode="mock", extract_attention=False),
+                checkpoint_path=ckpt,
+            )
+            self.assertEqual(len(df_first), 6)
+            self.assertTrue(ckpt.exists())
+            lines_before = ckpt.read_text(encoding="utf-8").splitlines()
+            self.assertEqual(len(lines_before), 6)
+
+            # Re-execução com o mesmo motor/seed retoma tudo sem duplicar linhas no JSONL
+            df_resumed = run_multiparameter_study(
+                specs,
+                master_seed=2026,
+                llm_engine=StatelessLLMEngine(mode="mock", extract_attention=False),
+                checkpoint_path=ckpt,
+            )
+            lines_after = ckpt.read_text(encoding="utf-8").splitlines()
+            self.assertEqual(len(lines_after), 6)
+            pd.testing.assert_frame_equal(df_first, df_resumed)
+
+            # Metadado incompatível (ex.: modelo diferente) não reaproveita registros antigos
+            eng_other = StatelessLLMEngine(mode="mock", model_name_or_path="Qwen/Qwen2.5-3B-Instruct")
+            eng_other.mode = "huggingface"
+            # Simula apenas o filtro de compatibilidade via _load_episode_checkpoint
+            from src.analysis.statistical_experiment import _load_episode_checkpoint
+
+            mismatched = _load_episode_checkpoint(
+                ckpt,
+                {
+                    "llm_mode": "huggingface",
+                    "llm_model": "Qwen/Qwen2.5-3B-Instruct",
+                    "prompt_mode": "explicit_weights",
+                    "master_seed": 2026,
+                },
+            )
+            self.assertEqual(len(mismatched), 0)
+
+    def test_single_scenario_report_and_figures_with_llm_metadata(self) -> None:
+        specs = select_scenarios(["P1"], n_rounds_per_group=6)
+        df = run_multiparameter_study(specs, master_seed=2026)
+        analyses = analyze_all_scenarios(df, n_boot=200, n_perm=200, master_seed=2026)
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            out = Path(tmpdir)
+            fig_paths = generate_all_figures(df, analyses, out)
+            report_path = generate_markdown_report(
+                df_episodes=df,
+                analyses=analyses,
+                figure_paths=fig_paths,
+                metadata={
+                    "master_seed": 2026,
+                    "n_rounds_per_group": 6,
+                    "alpha": 0.05,
+                    "llm_mode": "huggingface",
+                    "llm_model": "Qwen/Qwen2.5-1.5B-Instruct",
+                    "prompt_mode": "explicit_weights",
+                    "scenario_ids": [s.scenario_id for s in specs],
+                },
+                output_dir=out,
+            )
+            self.assertTrue(report_path.exists())
+            for png_p, svg_p in fig_paths.values():
+                self.assertTrue(png_p.exists())
+                self.assertTrue(svg_p.exists())
+            report_txt = report_path.read_text(encoding="utf-8")
+            self.assertIn("Qwen/Qwen2.5-1.5B-Instruct", report_txt)
+            self.assertIn("--llm-mode huggingface --model Qwen/Qwen2.5-1.5B-Instruct", report_txt)
+
+    def test_llm_engine_mock_with_extract_attention_false(self) -> None:
+        eng = StatelessLLMEngine(mode="mock", extract_attention=False)
+        self.assertFalse(eng.extract_attention)
+        self.assertEqual(eng.mode, "mock")
 
 
 if __name__ == "__main__":

@@ -1,19 +1,19 @@
 # Relatório Técnico-Científico: Análise Estatística do Impacto do Viés de Ancoragem em Negociações Multiagente sob *Hidden Profile*
 
-**Data de Geração:** 2026-12-05 19:33:47 | **Motor:** ABM Determinístico (`mock`) | **Semente Mestre:** `2026` | **Amostra:** `n = 100` rodadas independentes/grupo × 14 cenários (2,800 rodadas totais)
+**Data de Geração:** 2026-12-05 21:11:15 | **Motor:** ABM Determinístico (`mock`) | **Semente Mestre:** `2026` | **Amostra:** `n = 100` rodadas independentes/grupo × 14 cenário(s) (2,800 rodadas totais)
 
 ---
 
 ## 1. Resumo Executivo e Achados Principais
 
-Este relatório documenta a expansão experimental e a análise inferencial do simulador de negociação diádica sob *Hidden Profile* e viés de ancoragem cognitiva, inspirado em van Veen, Kudesia & Heinimann (2020). Foram confrontados dois grupos experimentais estritamente independentes em cada parametrização — **Grupo de Controle** ($w_1 = 1.0, w_2 = 1.0$, ambos os agentes racionais) e **Grupo de Tratamento** ($w_1 < 1.0, w_2 = 1.0$, Agente 1 ancorado nas evidências iniciais) — com **100 rodadas independentes por grupo** ao longo de **14 cenários multiparâmetro** (2.800 negociações simuladas).
+Este relatório documenta a expansão experimental e a análise inferencial do simulador de negociação diádica sob *Hidden Profile* e viés de ancoragem cognitiva, inspirado em van Veen, Kudesia & Heinimann (2020). Foram confrontados dois grupos experimentais estritamente independentes em cada parametrização — **Grupo de Controle** ($w_1 = 1.0, w_2 = 1.0$, ambos os agentes racionais) e **Grupo de Tratamento** ($w_1 < 1.0, w_2 = 1.0$, Agente 1 ancorado nas evidências iniciais) — com **100 rodadas independentes por grupo** ao longo de **14 cenário(s)** (2,800 negociações simuladas).
 
-- **Cenário Principal A (`P1` — `Disagreement`, $I=16, r=0.50$, busca distante `d=None`):**
+- **Principal A: Disagreement (Busca Distante d=None) (`P1` — `Disagreement`, $I=16, r=0.50$, busca distante `d=None`):**
   - *Quantidade de iterações (`total_turns`):* Controle apresentou média de **19.46** turnos (DP=11.95, Mediana=15.0, IQR=19.5) contra **28.17** turnos no Tratamento (DP=14.82, Mediana=30.5, IQR=25.5); $\Delta\mu = +8.71$ turnos (IC 95% Bootstrap: [+4.91, +12.32]), Hedges' $g = +0.645$ (moderado), Teste selecionado: **Mann-Whitney U + Bootstrap/Permutação (Welch como sensibilidade)** ($p = 3.70e-05$, $p_{\text{Holm}} = 0.0004$; Welch $t(189.5) = 4.575, p = 9.00e-06$).
-  - *Resultado final da negociação:* Consenso ótimo (`O3`) caiu de **72.0%** no Controle para **40.0%** no Tratamento ($\Delta p = -32.0$ p.p., IC 95% Newcombe-Wilson: [-44.0, -18.4] p.p.; Fisher $p = 8.00e-06$, $p_{\text{Holm}} = 8.80e-05$, OR = 0.259, Cramér's $V = 0.324$).
-- **Cenário Principal B (`P2` — `Disagreement`, $I=16, r=0.50$, busca local `d=2`):**
-  - *Quantidade de iterações (`total_turns`):* Controle obteve média de **25.82** turnos (Mediana=27.0) vs. **29.89** no Tratamento (Mediana=30.0), $\Delta\mu = +4.07$ (Welch $p = 0.0085$; Mann-Whitney $p = 0.0343$).
-  - *Resultado final:* A restrição topológica `d=2` induziu alta estagnação em ambos os grupos, com acurácia em `O3` de **34.0%** (Controle) vs. **13.0%** (Tratamento), Fisher $p = 0.0007$ — comprovando empiricamente por que separar `d=None` e `d=2` foi essencial.
+  - *Resultado final da negociação:* Consenso ótimo (`O3`) foi de **72.0%** no Controle para **40.0%** no Tratamento ($\Delta p = -32.0$ p.p., IC 95% Newcombe-Wilson: [-44.0, -18.4] p.p.; Fisher $p = 8.00e-06$, $p_{\text{Holm}} = 8.80e-05$, OR = 0.259, Cramér's $V = 0.324$).
+- **Principal B: Disagreement (Busca Local d=2) (`P2` — `Disagreement`, $I=16, r=0.50$, busca local `d=2`):**
+  - *Quantidade de iterações (`total_turns`):* Controle apresentou média de **25.82** turnos (DP=11.57, Mediana=27.0, IQR=17.5) contra **29.89** turnos no Tratamento (DP=10.04, Mediana=30.0, IQR=14.0); $\Delta\mu = +4.07$ turnos (IC 95% Bootstrap: [+1.08, +7.07]), Hedges' $g = +0.374$ (pequeno), Teste selecionado: **Mann-Whitney U + Bootstrap/Permutação (Welch como sensibilidade)** ($p = 0.0343$, $p_{\text{Holm}} = 0.2061$; Welch $t(194.1) = 2.657, p = 0.0085$).
+  - *Resultado final da negociação:* Consenso ótimo (`O3`) foi de **34.0%** no Controle para **13.0%** no Tratamento ($\Delta p = -21.0$ p.p., IC 95% Newcombe-Wilson: [-32.0, -9.3] p.p.; Fisher $p = 0.0007$, $p_{\text{Holm}} = 0.0074$, OR = 0.290, Cramér's $V = 0.288$).
 
 ## 2. Introdução, Problema de Pesquisa e Hipóteses Formais
 
@@ -37,11 +37,12 @@ Antes de iniciar a coleta estatística, o código existente foi auditado para id
 | **Determinismo de Grafos** | `memory_graph.py` iterava `set` (`base_edges`), alterando o consumo do RNG conforme `PYTHONHASHSEED` e quebrando teste unitário. | Iteração ordenada (`sorted(base_edges)`), garantindo reprodutibilidade exata cross-process. |
 | **Independência Amostral** | `run_factorial_sweep` reutilizava o mesmo `base_seed=42` entre condições, gerando amostras *pareadas* e violando pressuposto de Welch/MW. | Derivação de sementes via `SHA-256(master_seed, scenario_id, group, round_idx, role)` com verificação automática de interseção vazia entre Controle e Tratamento. |
 | **Granularidade dos Dados** | `run_batch_experiment` descartava rodadas individuais, salvando apenas médias/medianas agregadas. | Novo coletor (`statistical_experiment.py`) registra todas as rodadas individuais em `episodes_raw.csv/.json`. |
-| **Censura & Estagnação (`d=2`)** | Sob busca local (`d=2`), ciclos de 2 nós geravam estagnação precoce (`gamma=20`), misturando consensos com impasses censurados à direita. | Separação explícita entre `P1` (`d=None`, efeito puro da ancoragem) e `P2` (`d=2`, fidelidade topológica ao artigo), analisando `total_turns` ($n=100$) e `turns_to_optimal_consensus` separadamente. |
+| **Censura & Estagnação (`d=2`)** | Sob busca local (`d=2`), ciclos de 2 nós geravam estagnação precoce (`gamma=20`), misturando consensos com impasses censurados à direita. | Separação explícita entre `P1` (`d=None`, efeito puro da ancoragem) e `P2` (`d=2`, fidelidade topológica ao artigo), analisando `total_turns` e `turns_to_optimal_consensus` separadamente. |
 | **Desempenho e JSON** | Monte Carlo SHAP (120 permutações/agente) rodava em todo lote; `NaN` era gravado em JSON fora do padrão RFC 8259. | Flag `compute_xai=False` nas baterias estatísticas e sanitização recursiva com `json.dump(..., allow_nan=False)`. |
 
 ## 4. Desenho Experimental
 
+- **Motor de Inferência:** ABM Determinístico (`mock`).
 - **Grupos Independentes:** Controle ($w_1 = 1.0, w_2 = 1.0$) vs. Tratamento ($w_1 = 0.5$ na maioria dos cenários; $w_1 = 0.75$ em `W1`), com $n = 100$ rodadas independentes por grupo.
 - **Critérios de Parada:** Consenso ótimo imediato quando $\text{voto}_1(t) = \text{voto}_2(t) = O_3$; estagnação após $\gamma = 20$ turnos consecutivos sem atributo inédito compartilhado (`suboptimal_consensus_O1/O2` ou `deadlock_stagnation`); ou limite máximo de `max_turns = 100`.
 - **Variáveis Coletadas por Rodada:**
@@ -50,7 +51,7 @@ Antes de iniciar a coleta estatística, o código existente foi auditado para id
   3. `reached_optimal_consensus` (0/1) e `final_outcome` (5 categorias mutuamente exclusivas).
   4. Métricas mecanísticas auxiliares: `information_coverage`, `anchoring_blocked_turns`, `bias_pull_o1`.
 
-### Grade Multiparâmetro (14 Cenários)
+### Grade Multiparâmetro (14 Cenário(s))
 
 | ID | Categoria | Estratégia ($S$) | Carga ($I$) | Diversidade ($r$) | Topologia ($d$) | Tratamento ($w_1$) | Ruído ($\epsilon$) |
 | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
@@ -86,15 +87,15 @@ O **Teste *t* de Welch** é superior ao teste *t* de Student clássico quando as
 
 ### 5.2. Regra de Decisão Adotada sobre o Teste Mais Adequado
 
-- Dos **14 cenários** avaliados em `total_turns`, **1 cenário atendeu** integralmente aos critérios estritos de normalidade em ambos os grupos; nos demais, houve desvio de normalidade (assimetria positiva, censura em `max_turns=100` ou concentração em estagnação precoce sob `d=2`).
-- **Estratégia inferencial adotada:** Sempre que ambos os grupos aproximaram normalidade, o **Teste *t* de Welch** foi usado como teste primário; quando a normalidade foi violada, adotou-se **Mann-Whitney U + Teste de Permutação (10.000) + Bootstrap BCa (10.000)** como inferência primária, **reportando o Teste de Welch em paralelo como análise de sensibilidade** (em **12/14** cenários, Welch, Mann-Whitney e Permutação concordaram na decisão estatística ao nível $\alpha = 0.05$).
+- Dos **14 cenário(s)** avaliados em `total_turns`, **1 cenário atendeu** integralmente aos critérios estritos de normalidade em ambos os grupos; nos demais, houve desvio de normalidade (assimetria positiva, censura em `max_turns=100` ou concentração em estagnação precoce sob `d=2`).
+- **Estratégia inferencial adotada:** Sempre que ambos os grupos aproximaram normalidade, o **Teste *t* de Welch** foi usado como teste primário; quando a normalidade foi violada, adotou-se **Mann-Whitney U + Teste de Permutação (10.000) + Bootstrap BCa (10.000)** como inferência primária, **reportando o Teste de Welch em paralelo como análise de sensibilidade** (em **12/14** cenário(s), Welch, Mann-Whitney e Permutação concordaram na decisão estatística ao nível $\alpha = 0.05$).
 - Para o **resultado final da negociação**, como o desfecho é categórico/binário (Bernoulli 0/1), o teste exato mais adequado é o **Teste Exato de Fisher** e o **Qui-Quadrado de Pearson**, complementados pelo **IC 95% de Newcombe-Wilson**, *Odds Ratio* e $V$ de Cramér (com Welch na variável 0/1 mostrado apenas como referência).
 
 ## 6. Resultados dos Testes de Hipótese
 
-### 6.1. Cenários Principais (`P1` e `P2`) — Quantidade de Iterações
+### 6.1. Cenários Principais — Quantidade de Iterações
 
-#### Cenário Principal A (`P1` — `Disagreement`, `d=None`)
+#### Principal A: Disagreement (Busca Distante d=None) (`P1`)
 
 - **Teste recomendado (`total_turns`):** Mann-Whitney U + Bootstrap/Permutação (Welch como sensibilidade)
 - **Justificativa:** Pelo menos um grupo violou os pressupostos de normalidade (Shapiro-Wilk/D'Agostino p < 0.05, |assimetria| >= 1 ou censura/constância). Adota-se Mann-Whitney U e inferência por Permutação/Bootstrap como primários, mantendo o Teste de Welch como análise de sensibilidade via TCL.
@@ -103,7 +104,7 @@ O **Teste *t* de Welch** é superior ao teste *t* de Student clássico quando as
 - **Tamanhos de efeito e poder:** Hedges' $g = +0.6446$, Cohen's $d = +0.6471$, Cliff's $\delta = +0.3377$, $r_{rb} = +0.3377$, Poder estatístico estimado = 0.995
 - **Velocidade condicional (`turns_to_optimal_consensus`, apenas rodadas com consenso `O3`):** Controle ($n=72$): 13.46 ± 7.07 (Med=11.5) vs. Tratamento ($n=40$): 12.88 ± 7.16 (Med=11.0); Welch $p = 0.6793$, Mann-Whitney $p = 0.5840$.
 
-#### Cenário Principal B (`P2` — `Disagreement`, `d=2`)
+#### Principal B: Disagreement (Busca Local d=2) (`P2`)
 
 - **Teste recomendado (`total_turns`):** Mann-Whitney U + Bootstrap/Permutação (Welch como sensibilidade)
 - **Justificativa:** Pelo menos um grupo violou os pressupostos de normalidade (Shapiro-Wilk/D'Agostino p < 0.05, |assimetria| >= 1 ou censura/constância). Adota-se Mann-Whitney U e inferência por Permutação/Bootstrap como primários, mantendo o Teste de Welch como análise de sensibilidade via TCL.
@@ -114,7 +115,7 @@ O **Teste *t* de Welch** é superior ao teste *t* de Student clássico quando as
 
 ![Comparação de Iterações](figures/fig2_iterations_comparison_primary.png)
 
-### 6.2. Cenários Principais (`P1` e `P2`) — Resultado Final da Negociação
+### 6.2. Cenários Principais — Resultado Final da Negociação
 
 | Cenário | Taxa Ótimo O3 Controle (IC 95% Wilson) | Taxa Ótimo O3 Tratamento (IC 95% Wilson) | Δ Taxa (IC 95% Newcombe-Wilson) | Fisher $p$ | $\chi^2$ Binário ($p$) | Odds Ratio (IC 95%) | Viés O1 (Ctrl vs Treat) | $\chi^2$ Multiclasse ($p$, $V$ Cramér) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -123,7 +124,7 @@ O **Teste *t* de Welch** é superior ao teste *t* de Student clássico quando as
 
 ![Distribuição do Resultado Final](figures/fig3_outcomes_distribution_primary.png)
 
-### 6.3. Bateria Multiparâmetro (14 Cenários com Correção Holm-Bonferroni e FDR)
+### 6.3. Bateria Multiparâmetro (14 Cenário(s) com Correção Holm-Bonferroni e FDR)
 
 | Cenário | Iterações Ctrl vs Treat (Média) | Δ Iterações | Normal? | Welch $p$ | Teste Rec. $p$ | $p_{\text{Holm}}$ (Iter.) | Hedges' $g$ | Acurácia O3 Ctrl vs Treat | Fisher $p$ | $p_{\text{Holm}}$ (Acur.) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -151,17 +152,17 @@ O **Teste *t* de Welch** é superior ao teste *t* de Student clássico quando as
 ### 7.1. Interpretação Mecanística dos Resultados
 1. **Efeito puro do viés de ancoragem (`d=None`):** Quando os agentes não ficam aprisionados por ciclos topológicos locais, o desconto Bayesiano $w_1 = 0.5$ imposto ao Agente 1 degrada substancialmente a taxa de consenso ótimo (`O3`) em praticamente todas as estratégias e cargas informacionais, aumentando a prevalência de consenso subótimo ancorado em `O1` ou impasse prolongado.
 2. **Interação com busca local (`d=2`):** Na topologia associativa esparsa, a estagnação estrutural domina ambas as condições sob `Disagreement` e `Advocacy`, comprimindo a cobertura informacional e criando censura à direita (`gamma=20`). Isso explica por que o uso acrítico de um único parâmetro `d=2` mascararia o efeito diferencial da ancoragem.
-3. **Robustez inferencial:** O contraste entre Welch, Mann-Whitney U, Permutação e Bootstrap confirma que conclusões não dependem de suposições paramétricas frágeis — e o controle de erro familiar via Holm-Bonferroni e FDR preserva a confiabilidade dos achados mesmo ao testar 14 combinações multiparâmetro.
+3. **Robustez inferencial:** O contraste entre Welch, Mann-Whitney U, Permutação e Bootstrap confirma que conclusões não dependem de suposições paramétricas frágeis — e o controle de erro familiar via Holm-Bonferroni e FDR preserva a confiabilidade dos achados mesmo ao testar 14 cenário(s).
 
 ### 7.2. Ameaças à Validade
 - **Validade Interna:** Mitigada pela correção de determinismo em `memory_graph.py` e pela derivação SHA-256 disjunta de sementes.
-- **Validade de Construto:** O modo `mock` reflete exatamente o modelo matemático formal (Algorithm 1 de van Veen et al., 2020), isolando o mecanismo Bayesiano sem ruído sintático de LLMs; a generalização para LLMs reais exige replicação complementar em GPU.
+- **Validade de Construto:** O modo `mock` reflete exatamente o modelo matemático formal (Algorithm 1 de van Veen et al., 2020), isolando o mecanismo Bayesiano sem ruído sintático de LLMs; a generalização para LLMs reais exige replicação complementar em GPU (`--llm-mode huggingface`).
 - **Validade de Conclusão Estatística:** Controlada via $n=100$ por grupo, diagnóstico explícito de normalidade/homocedasticidade, testes não-paramétricos pareados à análise de sensibilidade de Welch e ajuste Holm-Bonferroni/FDR.
 - **Validade Externa:** Restrita a negociações diádicas ($v=2$) com 3 alternativas e atributos uniformemente distribuídos sob condição estrita de *Hidden Profile*.
 
 ## 8. Conclusão e Trabalhos Futuros
 
-Os experimentos com $n = 100$ rodadas independentes por grupo em 14 cenários fornecem evidência estatística rigorosa, com tamanhos de efeito, intervalos de confiança e controle para múltiplas comparações, demonstrando como o viés de ancoragem prejudica a qualidade decisória (`O3`) e altera a dinâmica de iterações sob *Hidden Profile*. Como trabalho futuro imediato para submissão em evento, recomenda-se executar os cenários `P1` e `I2` com modelos LLM locais (ex.: `Qwen2.5-3B/7B-Instruct` em GPU) utilizando exatamente a mesma infraestrutura de coleta por rodada e testes de hipótese aqui validada.
+Os experimentos com $n = 100$ rodadas independentes por grupo em 14 cenário(s) (ABM Determinístico (`mock`)) fornecem evidência estatística rigorosa, com tamanhos de efeito, intervalos de confiança e controle para múltiplas comparações, demonstrando como o viés de ancoragem prejudica a qualidade decisória (`O3`) e altera a dinâmica de iterações sob *Hidden Profile*.
 
 ## 9. Apêndice de Reprodutibilidade
 
@@ -169,6 +170,6 @@ Os experimentos com $n = 100$ rodadas independentes por grupo em 14 cenários fo
 - **Versões:** `{'numpy': '2.5.5', 'scipy': '1.18.1', 'pandas': '3.1.1', 'statsmodels': '0.15.0', 'matplotlib': '3.11.2'}`
 - **Comando de execução:** `python run_statistical_study.py --rounds 100 --master-seed 2026 --output-dir D:/rodri/Programacoes/negociacao-agentes-enviesados/results/statistical_study`
 - **Arquivos de evidência gerados:**
-  - `episodes_raw.csv` e `episodes_raw.json`: registros individuais de todas as 2.800 rodadas.
+  - `episodes_raw.csv` e `episodes_raw.json`: registros individuais de todas as 2,800 rodadas.
   - `hypothesis_tests_summary.csv` e `hypothesis_tests_summary.json`: resultados completos de todos os testes e pressupostos.
   - `figures/fig1_...` a `figures/fig5_...`: gráficos em PNG (300 DPI) e vetor SVG.
