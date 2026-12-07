@@ -10,18 +10,7 @@ import nbformat as nbf
 from nbclient import NotebookClient
 
 
-def build_and_execute_notebook(
-    notebook_path: Path = Path("experimento_estatistico_hipoteses.ipynb"),
-    results_dir: str = "results/statistical_study",
-) -> Path:
-    nb = nbf.v4.new_notebook()
-    nb.metadata["kernelspec"] = {
-        "display_name": "Python 3",
-        "language": "python",
-        "name": "python3",
-    }
-    nb.metadata["colab"] = {"provenance": []}
-
+def build_notebook_cells(results_dir: str = "results/statistical_study") -> list:
     setup_cell = """#@title 0. Configuração do Ambiente (Google Colab / Local), GPU/LLM e Google Drive
 from datetime import datetime
 import importlib.util
@@ -151,29 +140,32 @@ else:
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-RESULTS_DIR = (
-    base_output_dir / datetime.now().strftime("run_%Y%m%d_%H%M%S")
-    if USE_TIMESTAMP_SUBDIR
-    else base_output_dir
-)
-RESULTS_DIR.mkdir(parents=True, exist_ok=True)
+BASE_RESULTS_DIR = base_output_dir
+BASE_RESULTS_DIR.mkdir(parents=True, exist_ok=True)
+SHARED_CHECKPOINT_PATH = BASE_RESULTS_DIR / "episodes_checkpoint.jsonl"
+RESULTS_DIR = BASE_RESULTS_DIR
 
 env_label = "Google Colab" if IN_COLAB else "Local"
 llm_label = f"huggingface ({MODEL_NAME})" if ACTIVE_LLM_MODE == "huggingface" else "mock (ABM determinístico)"
 print(f"Ambiente: {env_label} | GPU: {GPU_DESC} | Raiz do projeto: {PROJECT_ROOT.resolve()}")
 print(f"Motor ativo: {llm_label} | SAVE_TO_DRIVE={SAVE_TO_DRIVE}")
-print(f"Diretório de saída (RESULTS_DIR): {RESULTS_DIR.resolve()}")""".replace(
+print(f"Diretório base (BASE_RESULTS_DIR): {BASE_RESULTS_DIR.resolve()}")
+print(f"Checkpoint compartilhado (SHARED_CHECKPOINT_PATH): {SHARED_CHECKPOINT_PATH.resolve()}")""".replace(
         "__LOCAL_RESULTS_DIR__", repr(results_dir)
     )
 
     exec_load_cell = """#@title 0.1. Parâmetros e Execução do Estudo Estatístico
+import importlib
 import json
 import pandas as pd
 from IPython.display import display, Image, Markdown
 
 RUN_STUDY = True  #@param {type:"boolean"}
-SCENARIO_PRESET = "auto"  #@param ["auto", "P1_only", "primary_P1_P2", "all_14"]
-ROUNDS_PER_GROUP_LLM = 30  #@param {type:"integer"}
+SCENARIO_PRESET = "auto"  #@param ["auto", "P1_only", "primary_P1_P2", "remaining_12", "all_14", "custom"]
+CUSTOM_SCENARIOS = ""  #@param {type:"string"}
+RUN_TAG = ""  #@param {type:"string"}
+AVOID_OVERWRITE = True  #@param {type:"boolean"}
+ROUNDS_PER_GROUP_LLM = 50  #@param {type:"integer"}
 ROUNDS_PER_GROUP_MOCK = 100  #@param {type:"integer"}
 RESUME_CHECKPOINT = True  #@param {type:"boolean"}
 MASTER_SEED = 2026  #@param {type:"integer"}
@@ -191,10 +183,65 @@ elif SCENARIO_PRESET == "P1_only":
     SELECTED_SCENARIOS = ["P1_primary_disagreement_distant"]
 elif SCENARIO_PRESET == "primary_P1_P2":
     SELECTED_SCENARIOS = ["P1_primary_disagreement_distant", "P2_primary_disagreement_local"]
+elif SCENARIO_PRESET == "remaining_12":
+    SELECTED_SCENARIOS = [
+        "S1_advocacy_distant",
+        "S2_agreement_distant",
+        "S3_random_distant",
+        "S4_random_local",
+        "S5_advocacy_local",
+        "I1_load12_distant",
+        "I2_load24_distant",
+        "I3_load48_distant",
+        "R1_div25_distant",
+        "R2_div75_distant",
+        "W1_mild_anchoring_distant",
+        "N1_noise10_distant",
+    ]
+elif SCENARIO_PRESET == "custom":
+    SELECTED_SCENARIOS = [s.strip() for s in CUSTOM_SCENARIOS.split(",") if s.strip()]
+    if not SELECTED_SCENARIOS:
+        raise ValueError(
+            "Quando SCENARIO_PRESET='custom', informe um ou mais IDs/prefixos em CUSTOM_SCENARIOS "
+            "(ex.: 'S1, S3, I2')."
+        )
 else:
     SELECTED_SCENARIOS = None
 
 ROUNDS_PER_GROUP = ROUNDS_PER_GROUP_LLM if ACTIVE_LLM_MODE == "huggingface" else ROUNDS_PER_GROUP_MOCK
+
+import run_statistical_study
+importlib.reload(run_statistical_study)
+from run_statistical_study import build_experiment_slug, resolve_non_overwriting_dir, run_study
+
+exp_slug = build_experiment_slug(SELECTED_SCENARIOS, ROUNDS_PER_GROUP, run_tag=RUN_TAG)
+isolate_subdir = (
+    IN_COLAB
+    or USE_TIMESTAMP_SUBDIR
+    or bool(RUN_TAG.strip())
+    or (SCENARIO_PRESET in ("P1_only", "remaining_12", "custom"))
+)
+
+if isolate_subdir:
+    if RUN_STUDY:
+        RESULTS_DIR = resolve_non_overwriting_dir(
+            BASE_RESULTS_DIR,
+            run_label=exp_slug,
+            avoid_overwrite=AVOID_OVERWRITE,
+            always_timestamp=USE_TIMESTAMP_SUBDIR,
+        )
+    else:
+        candidate = BASE_RESULTS_DIR / exp_slug
+        RESULTS_DIR = candidate if (candidate / "episodes_raw.csv").exists() else BASE_RESULTS_DIR
+else:
+    RESULTS_DIR = BASE_RESULTS_DIR
+
+RESULTS_DIR.mkdir(parents=True, exist_ok=True)
+ACTIVE_CHECKPOINT = (
+    SHARED_CHECKPOINT_PATH
+    if (RESUME_CHECKPOINT and ACTIVE_LLM_MODE == "huggingface")
+    else None
+)
 
 REQUIRED_FILES = [
     RESULTS_DIR / "episodes_raw.csv",
@@ -216,12 +263,15 @@ if RUN_STUDY or missing_files:
             f"Artefatos ausentes em {RESULTS_DIR} ({len(missing_files)} arquivo(s)); "
             "executando o estudo estatístico automaticamente..."
         )
-    from run_statistical_study import run_study
 
     print(
         f"Configuração: SCENARIO_PRESET={SCENARIO_PRESET} | cenários={SELECTED_SCENARIOS or 'ALL (14)'} | "
         f"rounds/grupo={ROUNDS_PER_GROUP} | motor={ACTIVE_LLM_MODE} | resume={RESUME_CHECKPOINT}"
     )
+    print(f"Artefatos desta execução (sem sobrescrever anteriores): {RESULTS_DIR.resolve()}")
+    if ACTIVE_CHECKPOINT is not None:
+        print(f"Checkpoint compartilhado: {ACTIVE_CHECKPOINT.resolve()}")
+
     run_study(
         rounds_per_group=ROUNDS_PER_GROUP,
         master_seed=MASTER_SEED,
@@ -237,6 +287,7 @@ if RUN_STUDY or missing_files:
         extract_attention=EXTRACT_ATTENTION,
         scenario_ids=SELECTED_SCENARIOS,
         resume_checkpoint=RESUME_CHECKPOINT,
+        checkpoint_path=ACTIVE_CHECKPOINT,
     )
 else:
     print(f"Reutilizando artefatos existentes em {RESULTS_DIR} (RUN_STUDY = False).")
@@ -281,9 +332,11 @@ if CREATE_ZIP_BUNDLE:
 
 display(df_artifacts)
 storage_target = "Google Drive" if (IN_COLAB and SAVE_TO_DRIVE) else "ambiente local"
-print(f"Persistência concluída no {storage_target}: {len(all_files)} arquivo(s) salvos em {RESULTS_DIR.resolve()}")"""
+print(f"Persistência concluída no {storage_target}: {len(all_files)} arquivo(s) salvos em {RESULTS_DIR.resolve()}")
+if SHARED_CHECKPOINT_PATH.exists():
+    print(f"Checkpoint compartilhado preservado em: {SHARED_CHECKPOINT_PATH.resolve()}")"""
 
-    cells = [
+    return [
         nbf.v4.new_markdown_cell(
             "# Estudo Estatístico e Testes de Hipótese: Negociação Multiagente sob *Hidden Profile* e Viés de Ancoragem\n\n"
             "Este notebook consolida a coleta experimental com **amostras independentes** "
@@ -293,8 +346,9 @@ print(f"Persistência concluída no {storage_target}: {len(all_files)} arquivo(s
             "e os gráficos gerados para evidência e futura submissão a evento.\n\n"
             "> **Execução no Google Colab (LLM real em GPU ou ABM `mock`) & Persistência no Drive:** "
             "No Colab com GPU CUDA (`LLM_MODE = \"auto\"`), o notebook usa automaticamente um **LLM real via HuggingFace** "
-            "(ex.: `Qwen/Qwen2.5-1.5B-Instruct`) nos cenários principais com **checkpoint por episódio salvo diretamente no Google Drive** "
-            "(`episodes_checkpoint.jsonl`), permitindo retomar de onde parou se a sessão expirar. "
+            "(ex.: `Qwen/Qwen2.5-1.5B-Instruct`) nos cenários selecionados (`SCENARIO_PRESET` ou `CUSTOM_SCENARIOS`) com "
+            "**checkpoint compartilhado por episódio no Google Drive** (`episodes_checkpoint.jsonl`), permitindo retomar "
+            "ou consolidar lotes sem perder nem sobrescrever os artefatos de execuções anteriores (`AVOID_OVERWRITE = True`). "
             "Sem GPU ou em execução local (`mock`), executa a bateria completa de 14 cenários determinísticos e salva todos os CSVs, "
             "JSONs, figuras (PNG/SVG) e o relatório técnico em Markdown."
         ),
@@ -341,7 +395,20 @@ print(f"Persistência concluída no {storage_target}: {len(all_files)} arquivo(s
         nbf.v4.new_code_cell(inventory_cell),
     ]
 
-    nb["cells"] = cells
+
+def build_and_execute_notebook(
+    notebook_path: Path = Path("experimento_estatistico_hipoteses.ipynb"),
+    results_dir: str = "results/statistical_study",
+) -> Path:
+    nb = nbf.v4.new_notebook()
+    nb.metadata["kernelspec"] = {
+        "display_name": "Python 3",
+        "language": "python",
+        "name": "python3",
+    }
+    nb.metadata["colab"] = {"provenance": []}
+
+    nb["cells"] = build_notebook_cells(results_dir=results_dir)
     client = NotebookClient(nb, timeout=600, kernel_name="python3")
     client.execute(cwd=str(Path.cwd()))
 

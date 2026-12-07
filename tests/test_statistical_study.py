@@ -270,6 +270,81 @@ class TestStatisticalStudyPipeline(unittest.TestCase):
         self.assertFalse(eng.extract_attention)
         self.assertEqual(eng.mode, "mock")
 
+    def test_build_experiment_slug_and_resolve_non_overwriting_dir(self) -> None:
+        from run_statistical_study import build_experiment_slug, resolve_non_overwriting_dir
+
+        self.assertEqual(build_experiment_slug(None, 50), "all_14_n50")
+        self.assertEqual(
+            build_experiment_slug(["P1_primary_disagreement_distant", "P2_primary_disagreement_local"], 50),
+            "P1_P2_n50",
+        )
+        self.assertEqual(
+            build_experiment_slug(["S1_a", "S2_b", "S3_c", "S4_d", "S5_e"], 50),
+            "S1_to_S5_5cenarios_n50",
+        )
+        self.assertEqual(build_experiment_slug(["S1"], 50, run_tag="dia 2/lote A!"), "dia_2_lote_A")
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            base = Path(tmpdir)
+            first = resolve_non_overwriting_dir(base, run_label="P1_P2_n50", avoid_overwrite=True)
+            self.assertEqual(first, base / "P1_P2_n50")
+
+            first.mkdir(parents=True, exist_ok=True)
+            sentinel = first / "episodes_raw.csv"
+            sentinel.write_text("existing", encoding="utf-8")
+
+            second = resolve_non_overwriting_dir(base, run_label="P1_P2_n50", avoid_overwrite=True)
+            self.assertNotEqual(second, first)
+            self.assertTrue(second.name.startswith("P1_P2_n50_"))
+            self.assertEqual(sentinel.read_text(encoding="utf-8"), "existing")
+
+            ts_dir = resolve_non_overwriting_dir(base, run_label="lote", avoid_overwrite=True, always_timestamp=True)
+            self.assertTrue(ts_dir.name.startswith("lote_"))
+
+    def test_run_study_shared_checkpoint_and_avoid_overwrite(self) -> None:
+        from run_statistical_study import run_study
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            base = Path(tmpdir)
+            shared_ckpt = base / "episodes_checkpoint.jsonl"
+
+            res1 = run_study(
+                rounds_per_group=4,
+                master_seed=2026,
+                output_dir=base / "lote",
+                n_boot=200,
+                n_perm=200,
+                llm_mode="mock",
+                scenario_ids=["P1"],
+                checkpoint_path=shared_ckpt,
+                avoid_overwrite=True,
+            )
+            out1 = res1["output_dir"]
+            self.assertEqual(out1, base / "lote")
+            self.assertTrue((out1 / "episodes_raw.csv").exists())
+            self.assertTrue(shared_ckpt.exists())
+            ckpt_lines_1 = shared_ckpt.read_text(encoding="utf-8").splitlines()
+            self.assertEqual(len(ckpt_lines_1), 8)
+            first_csv_content = (out1 / "episodes_raw.csv").read_text(encoding="utf-8")
+
+            res2 = run_study(
+                rounds_per_group=4,
+                master_seed=2026,
+                output_dir=base / "lote",
+                n_boot=200,
+                n_perm=200,
+                llm_mode="mock",
+                scenario_ids=["P1"],
+                checkpoint_path=shared_ckpt,
+                avoid_overwrite=True,
+            )
+            out2 = res2["output_dir"]
+            self.assertNotEqual(out2, out1)
+            self.assertTrue((out2 / "episodes_raw.csv").exists())
+            self.assertEqual((out1 / "episodes_raw.csv").read_text(encoding="utf-8"), first_csv_content)
+            ckpt_lines_2 = shared_ckpt.read_text(encoding="utf-8").splitlines()
+            self.assertEqual(len(ckpt_lines_2), 8)
+
 
 if __name__ == "__main__":
     unittest.main()

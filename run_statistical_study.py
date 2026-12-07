@@ -12,7 +12,9 @@ Executa:
 from __future__ import annotations
 
 import argparse
+from datetime import datetime
 from pathlib import Path
+import re
 from typing import Any, Dict, Optional, Sequence
 
 import matplotlib
@@ -41,6 +43,70 @@ def _fmt_opt(val: Optional[float], fmt: str = ".2f") -> str:
     return format(val, fmt)
 
 
+def build_experiment_slug(
+    scenario_ids: Optional[Sequence[str]],
+    rounds_per_group: int,
+    run_tag: str = "",
+) -> str:
+    """Gera um identificador curto e seguro de pasta para um lote de cenários."""
+    clean_tag = re.sub(r"[^A-Za-z0-9._-]+", "_", run_tag.strip()).strip("_")
+    if clean_tag:
+        return clean_tag
+    if not scenario_ids:
+        return f"all_14_n{rounds_per_group}"
+    prefixes = [str(s).strip().split("_", 1)[0] for s in scenario_ids if str(s).strip()]
+    if not prefixes:
+        return f"all_14_n{rounds_per_group}"
+    if len(prefixes) <= 4:
+        return f"{'_'.join(prefixes)}_n{rounds_per_group}"
+    return f"{prefixes[0]}_to_{prefixes[-1]}_{len(prefixes)}cenarios_n{rounds_per_group}"
+
+
+def _has_existing_artifacts(path: Path) -> bool:
+    return any(
+        (path / fname).exists()
+        for fname in (
+            "episodes_raw.csv",
+            "hypothesis_tests_summary.json",
+            "relatorio_experimento_estatistico.md",
+        )
+    )
+
+
+def resolve_non_overwriting_dir(
+    output_dir: Path,
+    run_label: Optional[str] = None,
+    avoid_overwrite: bool = True,
+    always_timestamp: bool = False,
+) -> Path:
+    """
+    Resolve o diretório de destino garantindo que artefatos anteriores não sejam sobrescritos
+    quando `avoid_overwrite=True`.
+    """
+    clean_label = (
+        re.sub(r"[^A-Za-z0-9._-]+", "_", run_label.strip()).strip("_")
+        if run_label and run_label.strip()
+        else ""
+    )
+    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+
+    if clean_label:
+        candidate = output_dir / (f"{clean_label}_{timestamp}" if always_timestamp else clean_label)
+    else:
+        candidate = (output_dir / f"run_{timestamp}") if always_timestamp else output_dir
+
+    if avoid_overwrite and _has_existing_artifacts(candidate):
+        base_ts = output_dir / (f"{clean_label}_{timestamp}" if clean_label else f"run_{timestamp}")
+        unique = base_ts
+        idx = 2
+        while (unique == candidate) or _has_existing_artifacts(unique):
+            unique = output_dir / f"{base_ts.name}_{idx}"
+            idx += 1
+        return unique
+
+    return candidate
+
+
 def run_study(
     rounds_per_group: int,
     master_seed: int,
@@ -58,6 +124,8 @@ def run_study(
     scenario_ids: Optional[Sequence[str]] = None,
     resume_checkpoint: bool = True,
     llm_engine: Optional[StatelessLLMEngine] = None,
+    checkpoint_path: Optional[Path] = None,
+    avoid_overwrite: bool = False,
 ) -> Dict[str, Any]:
     scenarios = select_scenarios(scenario_ids=scenario_ids, n_rounds_per_group=rounds_per_group)
     engine = llm_engine or StatelessLLMEngine(
@@ -68,10 +136,20 @@ def run_study(
         temperature=temperature,
         extract_attention=extract_attention,
     )
-    checkpoint_path = (
-        output_dir / "episodes_checkpoint.jsonl"
-        if (resume_checkpoint and engine.mode == "huggingface")
-        else None
+    effective_output_dir = (
+        resolve_non_overwriting_dir(output_dir, avoid_overwrite=True)
+        if avoid_overwrite
+        else output_dir
+    )
+    effective_output_dir.mkdir(parents=True, exist_ok=True)
+    effective_checkpoint = (
+        checkpoint_path
+        if checkpoint_path is not None
+        else (
+            effective_output_dir / "episodes_checkpoint.jsonl"
+            if (resume_checkpoint and engine.mode == "huggingface")
+            else None
+        )
     )
 
     motor_desc = (
@@ -81,15 +159,16 @@ def run_study(
     )
     print(f"[1/4] Motor: {motor_desc}")
     print(f"      Coletando {len(scenarios)} cenário(s) x 2 grupos x {rounds_per_group} rodadas (seed={master_seed})...")
-    if checkpoint_path is not None:
-        print(f"      Checkpoint por episódio ativo em: {checkpoint_path}")
+    print(f"      Diretório de artefatos: {effective_output_dir}")
+    if effective_checkpoint is not None:
+        print(f"      Checkpoint por episódio ativo em: {effective_checkpoint}")
 
     df_episodes = run_multiparameter_study(
         scenarios,
         master_seed=master_seed,
         llm_engine=engine,
         prompt_mode=prompt_mode,
-        checkpoint_path=checkpoint_path,
+        checkpoint_path=effective_checkpoint,
     )
     print(f"      -> {len(df_episodes)} rodadas individuais coletadas (0 seeds compartilhados).")
 
@@ -102,9 +181,9 @@ def run_study(
         master_seed=master_seed,
     )
 
-    print(f"[3/4] Exportando tabelas CSV/JSON e 5 gráficos (PNG 300 DPI + SVG) em {output_dir}...")
-    data_paths = export_statistical_datasets(df_episodes, analyses, output_dir=output_dir)
-    figure_paths = generate_all_figures(df_episodes, analyses, output_dir=output_dir)
+    print(f"[3/4] Exportando tabelas CSV/JSON e 5 gráficos (PNG 300 DPI + SVG) em {effective_output_dir}...")
+    data_paths = export_statistical_datasets(df_episodes, analyses, output_dir=effective_output_dir)
+    figure_paths = generate_all_figures(df_episodes, analyses, output_dir=effective_output_dir)
 
     metadata = {
         "master_seed": master_seed,
@@ -131,7 +210,7 @@ def run_study(
         analyses=analyses,
         figure_paths=figure_paths,
         metadata=metadata,
-        output_dir=output_dir,
+        output_dir=effective_output_dir,
     )
 
     print("\n" + "=" * 92)
@@ -165,6 +244,8 @@ def run_study(
         "data_paths": data_paths,
         "figure_paths": figure_paths,
         "report_path": report_path,
+        "output_dir": effective_output_dir,
+        "checkpoint_path": effective_checkpoint,
     }
 
 
@@ -185,6 +266,8 @@ def main() -> None:
     parser.add_argument("--prompt-mode", type=str, choices=["explicit_weights", "prompt_induced"], default="explicit_weights")
     parser.add_argument("--extract-attention", action="store_true")
     parser.add_argument("--scenarios", nargs="*", default=None)
+    parser.add_argument("--checkpoint-path", type=str, default=None)
+    parser.add_argument("--no-overwrite", action="store_true")
     parser.add_argument("--no-resume", action="store_true")
     args = parser.parse_args()
 
@@ -204,6 +287,8 @@ def main() -> None:
         extract_attention=args.extract_attention,
         scenario_ids=args.scenarios,
         resume_checkpoint=not args.no_resume,
+        checkpoint_path=Path(args.checkpoint_path) if args.checkpoint_path else None,
+        avoid_overwrite=args.no_overwrite,
     )
 
 
