@@ -2,7 +2,7 @@
 Script CLI Principal do Estudo Estatístico (Controle vs. Tratamento, n=100 rodadas/grupo).
 
 Executa:
-1. Coleta independente multiparâmetro (14 cenários x 2 grupos x 100 rodadas = 2.800 negociações).
+1. Coleta independente multiparâmetro (15 cenários x 2 grupos x 100 rodadas = 3.000 negociações).
 2. Verificação de pressupostos (Shapiro-Wilk, D'Agostino-Pearson, Anderson-Darling, Levene).
 3. Testes de hipótese (Welch, Student, Mann-Whitney U, Bootstrap, Permutação, Fisher, Qui-Quadrado)
    com correção Holm-Bonferroni e Benjamini-Hochberg FDR.
@@ -53,10 +53,10 @@ def build_experiment_slug(
     if clean_tag:
         return clean_tag
     if not scenario_ids:
-        return f"all_14_n{rounds_per_group}"
+        return f"all_15_n{rounds_per_group}"
     prefixes = [str(s).strip().split("_", 1)[0] for s in scenario_ids if str(s).strip()]
     if not prefixes:
-        return f"all_14_n{rounds_per_group}"
+        return f"all_15_n{rounds_per_group}"
     if len(prefixes) <= 4:
         return f"{'_'.join(prefixes)}_n{rounds_per_group}"
     return f"{prefixes[0]}_to_{prefixes[-1]}_{len(prefixes)}cenarios_n{rounds_per_group}"

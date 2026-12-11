@@ -212,6 +212,18 @@ def build_default_scenarios(n_rounds_per_group: int = 100) -> List[ScenarioSpec]
             n_rounds_per_group=n_rounds_per_group,
         ),
         ScenarioSpec(
+            scenario_id="S6_agreement_local",
+            name="Estratégia Agreement (d=2)",
+            category="strategy",
+            description="Estratégia Agreement em busca local d=2 (I=16, r=0.50).",
+            is_primary=False,
+            strategy="Agreement",
+            information_load=16,
+            diversity_ratio=0.50,
+            edges_per_node_d=2,
+            n_rounds_per_group=n_rounds_per_group,
+        ),
+        ScenarioSpec(
             scenario_id="I1_load12_distant",
             name="Carga Baixa I=12 (Disagreement, d=None)",
             category="load",

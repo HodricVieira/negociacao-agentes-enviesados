@@ -608,6 +608,8 @@ def _plot_local_vs_distant_comparison(
             ("Disagreement\n(d=2)", "P2_primary_disagreement_local"),
             ("Advocacy\n(d=None)", "S1_advocacy_distant"),
             ("Advocacy\n(d=2)", "S5_advocacy_local"),
+            ("Agreement\n(d=None)", "S2_agreement_distant"),
+            ("Agreement\n(d=2)", "S6_agreement_local"),
             ("Random\n(d=None)", "S3_random_distant"),
             ("Random\n(d=2)", "S4_random_local"),
         ]
@@ -1030,7 +1032,7 @@ def generate_markdown_report(
     if llm_mode == "huggingface":
         cmd_parts.append(f"--llm-mode huggingface --model {llm_model} --prompt-mode {prompt_mode}")
     scen_ids = metadata.get("scenario_ids")
-    if scen_ids and len(scen_ids) < 14:
+    if scen_ids and len(scen_ids) < 15:
         cmd_parts.append("--scenarios " + " ".join(str(s) for s in scen_ids))
     lines.append(f"- **Comando de execução:** `{' '.join(cmd_parts)}`")
     lines.append("- **Arquivos de evidência gerados:**")

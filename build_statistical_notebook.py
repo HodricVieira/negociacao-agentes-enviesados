@@ -161,7 +161,7 @@ import pandas as pd
 from IPython.display import display, Image, Markdown
 
 RUN_STUDY = True  #@param {type:"boolean"}
-SCENARIO_PRESET = "auto"  #@param ["auto", "P1_only", "primary_P1_P2", "remaining_12", "all_14", "custom"]
+SCENARIO_PRESET = "auto"  #@param ["auto", "P1_only", "primary_P1_P2", "remaining_13", "all_15", "custom"]
 CUSTOM_SCENARIOS = ""  #@param {type:"string"}
 RUN_TAG = ""  #@param {type:"string"}
 AVOID_OVERWRITE = True  #@param {type:"boolean"}
@@ -183,13 +183,14 @@ elif SCENARIO_PRESET == "P1_only":
     SELECTED_SCENARIOS = ["P1_primary_disagreement_distant"]
 elif SCENARIO_PRESET == "primary_P1_P2":
     SELECTED_SCENARIOS = ["P1_primary_disagreement_distant", "P2_primary_disagreement_local"]
-elif SCENARIO_PRESET == "remaining_12":
+elif SCENARIO_PRESET == "remaining_13":
     SELECTED_SCENARIOS = [
         "S1_advocacy_distant",
         "S2_agreement_distant",
         "S3_random_distant",
         "S4_random_local",
         "S5_advocacy_local",
+        "S6_agreement_local",
         "I1_load12_distant",
         "I2_load24_distant",
         "I3_load48_distant",
@@ -219,7 +220,7 @@ isolate_subdir = (
     IN_COLAB
     or USE_TIMESTAMP_SUBDIR
     or bool(RUN_TAG.strip())
-    or (SCENARIO_PRESET in ("P1_only", "remaining_12", "custom"))
+    or (SCENARIO_PRESET in ("P1_only", "remaining_13", "custom"))
 )
 
 if isolate_subdir:
@@ -265,7 +266,7 @@ if RUN_STUDY or missing_files:
         )
 
     print(
-        f"Configuração: SCENARIO_PRESET={SCENARIO_PRESET} | cenários={SELECTED_SCENARIOS or 'ALL (14)'} | "
+        f"Configuração: SCENARIO_PRESET={SCENARIO_PRESET} | cenários={SELECTED_SCENARIOS or 'ALL (15)'} | "
         f"rounds/grupo={ROUNDS_PER_GROUP} | motor={ACTIVE_LLM_MODE} | resume={RESUME_CHECKPOINT}"
     )
     print(f"Artefatos desta execução (sem sobrescrever anteriores): {RESULTS_DIR.resolve()}")
@@ -349,7 +350,7 @@ if SHARED_CHECKPOINT_PATH.exists():
             "(ex.: `Qwen/Qwen2.5-1.5B-Instruct`) nos cenários selecionados (`SCENARIO_PRESET` ou `CUSTOM_SCENARIOS`) com "
             "**checkpoint compartilhado por episódio no Google Drive** (`episodes_checkpoint.jsonl`), permitindo retomar "
             "ou consolidar lotes sem perder nem sobrescrever os artefatos de execuções anteriores (`AVOID_OVERWRITE = True`). "
-            "Sem GPU ou em execução local (`mock`), executa a bateria completa de 14 cenários determinísticos e salva todos os CSVs, "
+            "Sem GPU ou em execução local (`mock`), executa a bateria completa de 15 cenários determinísticos e salva todos os CSVs, "
             "JSONs, figuras (PNG/SVG) e o relatório técnico em Markdown."
         ),
         nbf.v4.new_code_cell(setup_cell),

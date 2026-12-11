@@ -175,18 +175,20 @@ class TestStatisticalStudyPipeline(unittest.TestCase):
 
     def test_select_scenarios_by_prefix_full_id_and_invalid(self) -> None:
         all_specs = select_scenarios(None, n_rounds_per_group=15)
-        self.assertEqual(len(all_specs), 14)
+        self.assertEqual(len(all_specs), 15)
         self.assertEqual(all_specs[0].n_rounds_per_group, 15)
 
         all_kw = select_scenarios(["all"], n_rounds_per_group=10)
-        self.assertEqual(len(all_kw), 14)
+        self.assertEqual(len(all_kw), 15)
 
-        subset = select_scenarios(["P1", "P2_primary_disagreement_local", "P1"], n_rounds_per_group=12)
+        subset = select_scenarios(["P1", "P2_primary_disagreement_local", "S6", "P1"], n_rounds_per_group=12)
         self.assertEqual(
             [s.scenario_id for s in subset],
-            ["P1_primary_disagreement_distant", "P2_primary_disagreement_local"],
+            ["P1_primary_disagreement_distant", "P2_primary_disagreement_local", "S6_agreement_local"],
         )
         self.assertEqual(subset[0].n_rounds_per_group, 12)
+        self.assertEqual(subset[2].strategy, "Agreement")
+        self.assertEqual(subset[2].edges_per_node_d, 2)
 
         with self.assertRaises(ValueError):
             select_scenarios(["INVALID_SCENARIO"])
@@ -273,7 +275,7 @@ class TestStatisticalStudyPipeline(unittest.TestCase):
     def test_build_experiment_slug_and_resolve_non_overwriting_dir(self) -> None:
         from run_statistical_study import build_experiment_slug, resolve_non_overwriting_dir
 
-        self.assertEqual(build_experiment_slug(None, 50), "all_14_n50")
+        self.assertEqual(build_experiment_slug(None, 50), "all_15_n50")
         self.assertEqual(
             build_experiment_slug(["P1_primary_disagreement_distant", "P2_primary_disagreement_local"], 50),
             "P1_P2_n50",
